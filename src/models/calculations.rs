@@ -71,13 +71,25 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
     let geometry = CalculationGroup {
         title: "Orbital geometry",
         entries: vec![
-            calc(
-                "Semi-latus rectum",
-                "p = a(1 − e²)",
-                &[a, e],
-                Some(p.value),
-                "km",
-            ),
+            if shape.eccentricity() == 1.0 {
+                // A parabola has no finite a to start from.
+                let rp = q("rp", km(shape.periapsis()), "km");
+                calc(
+                    "Semi-latus rectum",
+                    "p = rp(1 + e)",
+                    &[rp, e],
+                    Some(p.value),
+                    "km",
+                )
+            } else {
+                calc(
+                    "Semi-latus rectum",
+                    "p = a(1 − e²)",
+                    &[a, e],
+                    Some(p.value),
+                    "km",
+                )
+            },
             calc("Semi-major axis", "a = p / (1 − e²)", &[p, e], a_km, "km"),
             calc(
                 "Semi-minor axis",
@@ -198,8 +210,19 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
             "M = D + D³/3, D = tan(ν/2)",
         )
     };
-    let anomaly = s.eccentric_anomaly.map(f64::to_degrees);
-    let mean = s.mean_anomaly.to_degrees();
+    // Only an ellipse's anomalies are angles: H and the open-orbit mean
+    // anomalies are dimensionless.
+    let (anomaly_unit, anomaly, mean, mean_unit) = if elliptic {
+        (
+            "°",
+            s.eccentric_anomaly.map(f64::to_degrees),
+            s.mean_anomaly.to_degrees(),
+            "°",
+        )
+    } else {
+        ("", s.eccentric_anomaly, s.mean_anomaly, "")
+    };
+    let m_unit = if elliptic { "rad" } else { "" };
     let n = q("n", s.mean_motion, "rad/s");
 
     let timing = CalculationGroup {
@@ -213,12 +236,24 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 Some(n.value),
                 "rad/s",
             ),
-            calc(anomaly_name, anomaly_formula, &[e, nu], anomaly, "°"),
-            calc("Mean anomaly", mean_formula, &[e, nu], Some(mean), "°"),
+            calc(
+                anomaly_name,
+                anomaly_formula,
+                &[e, nu],
+                anomaly,
+                anomaly_unit,
+            ),
+            calc(
+                "Mean anomaly",
+                mean_formula,
+                &[e, nu],
+                Some(mean),
+                mean_unit,
+            ),
             calc(
                 "Time since periapsis",
-                "t = M / n (M in rad)",
-                &[q("M", s.mean_anomaly, "rad"), n],
+                "t = M / n",
+                &[q("M", s.mean_anomaly, m_unit), n],
                 Some(s.time_since_periapsis),
                 "s",
             ),

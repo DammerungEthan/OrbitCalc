@@ -12,9 +12,16 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup update stable && rustup component add clippy rustfmt
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - run: cargo build --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: orbitcalc-${{ runner.os }}
+          path: |
+            target/release/orbitcalc
+            target/release/orbitcalc.exe
+          if-no-files-found: error

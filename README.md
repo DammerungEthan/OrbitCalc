@@ -36,6 +36,10 @@ Rust 1.101). Install it with [rustup](https://rustup.rs/).
 On Linux, running the application needs an X11 or Wayland session with OpenGL.
 No dedicated GPU is required.
 
+Each CI run also attaches release binaries for Linux and Windows: open the run
+under **Actions** and download `orbitcalc-Linux` or `orbitcalc-Windows`. On
+Linux, make the file executable with `chmod +x orbitcalc`.
+
 ## Build instructions
 
 ```sh

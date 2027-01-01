@@ -152,3 +152,106 @@ fn calculations_mark_quantities_that_do_not_exist() {
         ]
     );
 }
+
+/// Recomputes a result from nothing but the "values used" shown with it.
+fn from_listed_inputs(c: &Calculation) -> Option<f64> {
+    let get = |symbol: &str| {
+        c.inputs
+            .iter()
+            .find(|q| q.symbol == symbol)
+            .map(|q| q.value)
+    };
+    let (mu, r, a, e, p, nu) = (get("μ"), get("r"), get("a"), get("e"), get("p"), get("ν"));
+    let cos_nu = || nu.map(|nu| nu.to_radians().cos());
+    Some(match c.formula {
+        "p = a(1 − e²)" => a? * (1.0 - e? * e?),
+        "p = rp(1 + e)" => get("rp")? * (1.0 + e?),
+        "a = p / (1 − e²)" => p? / (1.0 - e? * e?),
+        "b = p / √|1 − e²|" => p? / (1.0 - e? * e?).abs().sqrt(),
+        "rp = p / (1 + e)" => p? / (1.0 + e?),
+        "ra = p / (1 − e)" => p? / (1.0 - e?),
+        "r = p / (1 + e cos ν)" => p? / (1.0 + e? * cos_nu()?),
+        "v² = μ(2/r − 1/a)" => (mu? * (2.0 / r? - 1.0 / a?)).sqrt(),
+        "vc = √(μ/r)" => (mu? / r?).sqrt(),
+        "vesc = √(2μ/r)" => (2.0 * mu? / r?).sqrt(),
+        // km³/s² over km is km²/s², which is MJ/kg.
+        "ε = −μ / (2a)" => -mu? / (2.0 * a?),
+        "h = √(μp)" => (mu? * p?).sqrt(),
+        "E = mε" => get("m")? * get("ε")? * 1e6,
+        "L = mh" => get("m")? * get("h")? * 1e6,
+        "T = 2π√(a³/μ)" if a? > 0.0 => std::f64::consts::TAU * (a?.powi(3) / mu?).sqrt(),
+        "t = M / n" => get("M")? / get("n")?,
+        _ => return None,
+    })
+}
+
+#[test]
+fn listed_inputs_reproduce_each_result() {
+    for (e, size_km) in [(0.3, 12_000.0), (1.0, 8_000.0), (1.6, 9_000.0)] {
+        let input = OrbitInput {
+            size_kind: SizeKind::Periapsis,
+            size_km,
+            eccentricity: e,
+            ..OrbitInput::default()
+        };
+        let mut checked = 0;
+        for group in calculations(&input.solve().unwrap()) {
+            for c in &group.entries {
+                if let (Some(shown), Some(again)) = (c.result, from_listed_inputs(c)) {
+                    assert_relative_eq!(again, shown, max_relative = 1e-9, epsilon = 1e-9);
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked >= 10, "only {checked} formulas checked for e = {e}");
+    }
+}
+
+#[test]
+fn only_true_angles_are_shown_in_degrees() {
+    for (e, names) in [
+        (1.6, ["Hyperbolic anomaly", "Mean anomaly"]),
+        (1.0, ["Eccentric anomaly", "Mean anomaly"]),
+    ] {
+        let input = OrbitInput {
+            size_kind: SizeKind::Periapsis,
+            eccentricity: e,
+            ..OrbitInput::default()
+        };
+        let groups = calculations(&input.solve().unwrap());
+        for c in groups.iter().flat_map(|g| &g.entries) {
+            if names.contains(&c.name) {
+                assert_eq!(c.unit, "", "{} for e = {e}", c.name);
+            }
+        }
+    }
+}
+
+#[test]
+fn messages_use_display_units_and_start_with_a_capital() {
+    let base = OrbitInput::default();
+    let bad = [
+        OrbitInput {
+            size_kind: SizeKind::Periapsis,
+            size_km: -1.0,
+            ..base
+        },
+        OrbitInput {
+            eccentricity: -1.0,
+            ..base
+        },
+        OrbitInput {
+            spacecraft_mass_kg: -5.0,
+            ..base
+        },
+        OrbitInput {
+            central: CentralChoice::CustomMass(0.0),
+            ..base
+        },
+    ];
+    for input in bad {
+        let message = input.solve().unwrap_err().message;
+        assert!(message.starts_with(char::is_uppercase), "{message}");
+        assert!(!message.contains("-1000"), "metres leaked: {message}");
+    }
+}

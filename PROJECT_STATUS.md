@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phases 1–3 complete.** Phase 4 (refinement) has not started.
+**Phase 4 (refinement): in progress.** Only hands-on testing is left.
 
 ## Completed
 
@@ -13,14 +13,18 @@
   reference elements, labels, radius and velocity vectors, scale bar.
 - CI for Linux and Windows.
 
+- Phase 4: collision-free label placement, error messages in display units,
+  correct units for open-orbit anomalies, release binaries from CI, and a test
+  that recomputes each shown result from its listed values.
+
 ## Pending
 
-- Phase 4: hands-on testing on Windows and Wayland, refinement.
+- Open the application on Windows and on a Wayland session.
 
 ## Known bugs
 
-- Labels can overlap in small windows or for unusual orbit proportions.
-- Physics error messages start in lower case.
+- Labels can still cross orbit lines and markers; one with no free place is
+  hidden.
 
 ## Architecture
 
@@ -44,9 +48,9 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-29 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
-checked with screenshots on Linux (X11, virtual display).
+34 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Phase 4: try the application on Windows and on a real desktop session.
+Try the CI binary on Windows, then tag version 0.1.0.

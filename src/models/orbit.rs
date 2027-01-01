@@ -159,11 +159,21 @@ impl Solution {
     }
 }
 
-fn at(field: Field) -> impl Fn(OrbitError) -> InputError {
-    move |error| InputError {
-        field,
-        message: error.to_string(),
+impl InputError {
+    /// `message` is shown to the user, so it starts with a capital.
+    fn new(field: Field, message: impl Into<String>) -> Self {
+        let message = message.into();
+        let mut chars = message.chars();
+        let message = match chars.next() {
+            Some(first) => first.to_uppercase().chain(chars).collect(),
+            None => message,
+        };
+        Self { field, message }
     }
+}
+
+fn at(field: Field) -> impl Fn(OrbitError) -> InputError {
+    move |error| InputError::new(field, error.to_string())
 }
 
 fn require_finite(field: Field, value: f64) -> Result<f64, InputError> {
@@ -205,9 +215,14 @@ impl OrbitInput {
                     Field::Size,
                     "The semi-major axis of a hyperbola (e > 1) is negative by convention.".into(),
                 ),
+                // The library reports metres; the user typed kilometres.
+                OrbitError::NotPositive { .. } => (
+                    Field::Size,
+                    "The size of the orbit must be greater than zero.".into(),
+                ),
                 _ => (Field::Size, error.to_string()),
             };
-            InputError { field, message }
+            InputError::new(field, message)
         })
     }
 
