@@ -107,6 +107,17 @@ Tick them under *Also show*; both follow the spacecraft.
   radius can only be where the curve is below the line, so the two meet at
   periapsis and apoapsis. The vertical gap is the radial kinetic energy.
 
+### Comparing two orbits
+
+Press **Pin this orbit** under the results, then change anything. The pinned
+orbit stays on the drawing, dashed, in 2D and 3D. The panel lists what differs
+(current minus pinned) and, under *Why did it change?*, sentences that say which
+change caused what. They come from fixed rules, not from AI. **Unpin** removes
+it. The pinned orbit is remembered between sessions.
+
+In the 2D view, a pinned orbit in another plane is seen projected; the caption
+says how far it is tilted.
+
 ## 5. The 3D view
 
 Switch it on with **2D / 3D** above the picture. It shows the orbit in the

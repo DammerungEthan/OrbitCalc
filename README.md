@@ -47,6 +47,7 @@ around.
 | **2D view** | The orbital plane to scale: foci, apsides, axes, asymptotes, radius and velocity vectors, direction of motion. |
 | **3D view** | Reference plane, line of nodes, orbit normal and the arcs of `i`, `Ω`, `ω` and `ν`, with preset viewpoints. |
 | **Other views** | The velocity hodograph, the effective potential and the areas swept in equal times. |
+| **Compare** | Pin an orbit and change another: differences, and a plain explanation of why. |
 | **Animation** | The spacecraft moves in orbital time, from real time to ×10 000 000. |
 | **Predictions** | State at a future time, next apsides, nodes and impact, when an altitude is reached, and a CSV table. |
 | **Calculations** | Every result with its formula and the values that went into it. |
@@ -211,7 +212,7 @@ in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 ## Roadmap
 
 - **Now:** reports from Windows and Wayland users.
-- **Next:** side-by-side comparison of orbits.
+- **Next:** an orbit from a position and a velocity.
 - **Later:** dragging the orbit on the drawing, maneuvers, and a web version.
 - **Laboratory:** look up real asteroids in JPL's public data, follow their
   published path in real time and compare it with the two-body prediction.

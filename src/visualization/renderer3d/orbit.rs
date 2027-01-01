@@ -9,11 +9,14 @@ use orbitcalc::physics::{ConicKind, Orientation, orbital_velocity};
 
 use super::super::annotations::{Labels, Priority, arrow_head, diamond};
 use super::super::orbit_renderer::{
-    APSIS, Layers, ORBIT, REFERENCE, SPACECRAFT, TEXT, VELOCITY, spacecraft_parameter,
+    APSIS, GHOST, Layers, ORBIT, REFERENCE, SPACECRAFT, TEXT, VELOCITY, spacecraft_parameter,
 };
 use super::framing_radius;
 use super::scene::*;
 use crate::ui::widgets::format_number;
+
+/// Dashes of the pinned orbit.
+const DASHES: u32 = 48;
 
 /// Largest curve parameter to draw.
 pub(super) fn parameter_limit(scene: &Scene<'_>, solution: &Solution) -> f64 {
@@ -57,6 +60,32 @@ pub(super) fn orbit(scene: &Scene<'_>, solution: &Solution, frame: &Orientation)
         if here.distance(craft) > 30.0 && !scene.camera.hidden_by_ball(world(u), scene.body) {
             arrow_head(scene.painter, here, ahead - here, 11.0, ORBIT);
         }
+    }
+}
+
+/// The orbit kept for comparison, in its own orientation.
+pub(super) fn pinned_orbit(
+    scene: &Scene<'_>,
+    labels: &mut Labels,
+    lang: Lang,
+    ghost: &Solution,
+    show_labels: bool,
+) {
+    let shape = ghost.shape();
+    let frame = ghost.elements.orientation();
+    let world = |u| frame.to_reference(shape.point_at_parameter(u));
+    let limit = parameter_limit(scene, ghost);
+    // Dashed, to tell it apart; still faded where the body hides it.
+    let dash = 2.0 * limit / f64::from(2 * DASHES);
+    for k in 0..DASHES {
+        let from = -limit + dash * f64::from(2 * k);
+        scene.curve(world, from, from + dash, Stroke::new(1.5, GHOST), true);
+    }
+    let at = scene.at(world(0.0));
+    diamond(scene.painter, at, 4.0, GHOST);
+    if show_labels {
+        let name = lang.pick("pinned", "fijada");
+        labels.add(Priority::Quantity, at, scene.outward(at, 10.0), name, GHOST);
     }
 }
 

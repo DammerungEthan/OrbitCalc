@@ -3,6 +3,7 @@
 use eframe::egui;
 use orbitcalc::models::Example;
 
+use super::comparison;
 use super::files::Files;
 use super::widgets;
 use crate::app::OrbitState;
@@ -52,9 +53,13 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
                     widgets::summary(ui, state);
                     ui.add_space(6.0);
                     widgets::warnings(ui, state);
+                    ui.separator();
+                    comparison::show(ui, state);
                 });
         });
-    egui::CentralPanel::default().show(ui, |ui| view.show(ui, state.lang, &state.solved));
+    egui::CentralPanel::default().show(ui, |ui| {
+        view.show(ui, state.lang, &state.solved, state.pinned.as_ref());
+    });
 }
 
 /// Example orbits and orbit files.

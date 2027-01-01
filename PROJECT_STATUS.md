@@ -41,6 +41,8 @@ testing on Windows and Wayland.
   effective potential (`physics/representations.rs`,
   `visualization/spaces.rs`), and equal-time sectors as a layer of the 2D view
   (second law). Not in release 0.2.0.
+- Phase B closed: a pinned orbit to compare with (`ui/comparison.rs`) and
+  rule-based explanations of the differences (`models/comparison.rs`).
 
 ## Pending
 
@@ -75,9 +77,9 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-64 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+70 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-The ghost orbit (compare two). Check the Windows and Wayland issues for reports.
+State vector to orbital elements (start of phase C). Check the Windows and Wayland issues for reports.

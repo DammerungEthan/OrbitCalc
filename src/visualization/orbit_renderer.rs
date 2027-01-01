@@ -3,7 +3,7 @@
 
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, Vec2};
 use orbitcalc::i18n::Lang;
-use orbitcalc::models::Solution;
+use orbitcalc::models::{Solution, compare};
 use orbitcalc::physics::anomalies::{eccentric_from_true, hyperbolic_from_true};
 use orbitcalc::physics::orbital_period::time_from_periapsis;
 use orbitcalc::physics::representations::equal_times;
@@ -11,7 +11,7 @@ use orbitcalc::physics::{ConicKind, OrbitShape, orbital_velocity};
 
 use super::annotations::{Labels, Priority, arrow_head, cross, diamond, scale_bar};
 use super::camera::{Bounds, Camera};
-use super::curve::trace;
+use super::curve::{sample, trace};
 use crate::ui::widgets::{format_duration, format_number};
 
 pub const ORBIT: Color32 = Color32::from_rgb(90, 180, 255);
@@ -21,6 +21,8 @@ pub const APSIS: Color32 = Color32::from_rgb(120, 220, 160);
 pub const VELOCITY: Color32 = Color32::from_rgb(240, 110, 110);
 pub const REFERENCE: Color32 = Color32::from_gray(160);
 pub const TEXT: Color32 = Color32::from_gray(200);
+/// The pinned orbit.
+pub const GHOST: Color32 = Color32::from_rgb(190, 130, 200);
 
 /// Smallest drawn radius of the central body, points.
 const MIN_BODY_RADIUS: f64 = 4.0;
@@ -70,8 +72,17 @@ pub fn spacecraft_parameter(shape: OrbitShape, nu: f64) -> f64 {
     }
 }
 
+/// The pinned orbit as it looks in the plane of `solution`: curve parameter to
+/// `[x, y]`, exact, and foreshortened if the planes differ.
+fn ghost_curve(solution: &Solution, ghost: &Solution) -> impl Fn(f64) -> [f64; 2] {
+    let view = solution.elements.orientation();
+    let frame = ghost.elements.orientation();
+    let shape = ghost.shape();
+    move |u| view.project(frame.to_reference(shape.point_at_parameter(u)))
+}
+
 /// What a fitted view must contain.
-pub fn bounds(solution: &Solution) -> Bounds {
+pub fn bounds(solution: &Solution, ghost: Option<&Solution>) -> Bounds {
     let shape = solution.shape();
     let mut bounds = Bounds::around([0.0, 0.0]);
     if shape.eccentricity() < 1.0 {
@@ -92,7 +103,52 @@ pub fn bounds(solution: &Solution) -> Bounds {
         bounds.include([-radius, -radius]);
         bounds.include([radius, radius]);
     }
+    if let Some(ghost) = ghost {
+        let shape = ghost.shape();
+        let reach = (5.0 * shape.periapsis()).max(1.3 * ghost.radius);
+        let limit = shape.parameter_at_radius(reach);
+        let point = ghost_curve(solution, ghost);
+        for k in -16..=16 {
+            bounds.include(point(limit * f64::from(k) / 16.0));
+        }
+    }
     bounds
+}
+
+/// What the picture is, and what to keep in mind about a pinned orbit in it.
+fn caption_text(lang: Lang, solution: &Solution, ghost: Option<&Solution>) -> String {
+    let Some(ghost) = ghost else {
+        return lang
+            .pick(
+                "Orbital plane (i, Ω, ω do not change this view)",
+                "Plano orbital (i, Ω, ω no cambian esta vista)",
+            )
+            .into();
+    };
+    let tilt = compare(ghost, solution).plane_angle.to_degrees();
+    let mut text = if tilt > 1e-4 {
+        let tilt = format!("{tilt:.1}");
+        match lang {
+            Lang::En => format!("Orbital plane; pinned orbit tilted {tilt}°, seen in projection"),
+            Lang::Es => {
+                format!("Plano orbital; la fijada está inclinada {tilt}° y se ve proyectada")
+            }
+        }
+    } else {
+        lang.pick(
+            "Orbital plane, shared with the pinned orbit",
+            "Plano orbital, el mismo que el de la fijada",
+        )
+        .into()
+    };
+    if ghost.body_name != solution.body_name {
+        let body = lang.term(ghost.body_name);
+        text.push_str(&match lang {
+            Lang::En => format!(" (around {body})"),
+            Lang::Es => format!(" (alrededor de: {body})"),
+        });
+    }
+    text
 }
 
 struct Scene<'a> {
@@ -126,6 +182,7 @@ pub fn draw(
     camera: Camera,
     lang: Lang,
     solution: &Solution,
+    ghost: Option<&Solution>,
     layers: Layers,
 ) {
     let far = [
@@ -154,10 +211,7 @@ pub fn draw(
     let caption = painter.text(
         canvas.left_top() + Vec2::new(10.0, 8.0),
         Align2::LEFT_TOP,
-        lang.pick(
-            "Orbital plane (i, Ω, ω do not change this view)",
-            "Plano orbital (i, Ω, ω no cambian esta vista)",
-        ),
+        caption_text(lang, solution, ghost),
         FontId::proportional(12.0),
         Color32::from_gray(140),
     );
@@ -170,6 +224,9 @@ pub fn draw(
     central_body(&scene, &mut labels, solution, layers.labels);
     if layers.reference {
         reference_lines(&scene, &mut labels, layers.labels);
+    }
+    if let Some(ghost) = ghost {
+        pinned_orbit(&scene, &mut labels, solution, ghost, layers.labels);
     }
     orbit_curve(&scene, solution);
     apsides(&scene, &mut labels, layers.labels);
@@ -272,6 +329,41 @@ fn central_body(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution,
             text.push_str(lang.pick(", marker not to scale", ", marca fuera de escala"));
         }
         labels_out.add(Priority::Body, focus, Vec2::new(0.0, 12.0), text, TEXT);
+    }
+}
+
+fn pinned_orbit(
+    scene: &Scene<'_>,
+    labels_out: &mut Labels,
+    solution: &Solution,
+    ghost: &Solution,
+    labels: bool,
+) {
+    let shape = ghost.shape();
+    let limit = shape.parameter_at_radius(scene.reach);
+    let point = ghost_curve(solution, ghost);
+    let points: Vec<Pos2> = sample(
+        |u| scene.at(point(u)),
+        -limit,
+        limit,
+        scene.canvas,
+        f32::INFINITY,
+    )
+    .into_iter()
+    .map(|(_, position)| position)
+    .collect();
+    scene.painter.extend(Shape::dashed_line(
+        &points,
+        Stroke::new(1.5, GHOST),
+        8.0,
+        5.0,
+    ));
+    // Its periapsis, to tell how it is turned.
+    let at = scene.at(point(0.0));
+    diamond(scene.painter, at, 4.0, GHOST);
+    if labels {
+        let name = scene.lang.pick("pinned", "fijada");
+        labels_out.add(Priority::Quantity, at, Vec2::new(-8.0, 12.0), name, GHOST);
     }
 }
 

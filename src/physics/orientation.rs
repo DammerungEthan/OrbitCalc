@@ -28,6 +28,12 @@ impl Orientation {
     pub fn to_reference(&self, [x, y]: [f64; 2]) -> [f64; 3] {
         std::array::from_fn(|i| x * self.periapsis[i] + y * self.ahead[i])
     }
+
+    /// A reference-frame vector seen in this orbital plane: its orthogonal
+    /// projection, as perifocal `[x, y]`.
+    pub fn project(&self, v: [f64; 3]) -> [f64; 2] {
+        [self.periapsis, self.ahead].map(|axis| (0..3).map(|i| v[i] * axis[i]).sum())
+    }
 }
 
 impl KeplerianElements {

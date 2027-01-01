@@ -110,6 +110,17 @@ Márcalos en *Ver además*; los dos siguen a la nave.
   en el periapsis y el apoapsis. La distancia vertical es la energía cinética
   radial.
 
+### Comparar dos órbitas
+
+Pulsa **Fijar esta órbita**, bajo los resultados, y cambia lo que quieras. La
+órbita fijada sigue en el dibujo, en trazos, en 2D y en 3D. El panel muestra las
+diferencias (actual menos fijada) y, en *¿Por qué cambió?*, frases que dicen qué
+cambio causó cada efecto. Salen de reglas fijas, no de una IA. **Quitar** la
+elimina. La órbita fijada se recuerda entre sesiones.
+
+En la vista 2D, una órbita fijada en otro plano se ve proyectada; el rótulo dice
+cuánto está inclinada.
+
 ## 5. La vista 3D
 
 Se activa con **2D / 3D**, encima del dibujo. Muestra la órbita en el

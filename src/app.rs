@@ -21,6 +21,10 @@ pub struct OrbitState {
     pub playback: Option<Playback>,
     /// Orbital seconds per real second.
     pub playback_speed: f64,
+    /// The orbit kept on screen to compare with.
+    pub pinned: Option<Solution>,
+    /// What `pinned` was solved from, to remember it.
+    pub pinned_input: Option<OrbitInput>,
 }
 
 impl OrbitState {
@@ -32,7 +36,15 @@ impl OrbitState {
             solved_input: input,
             playback: None,
             playback_speed: DEFAULT_SPEED,
+            pinned: None,
+            pinned_input: None,
         }
+    }
+
+    /// Pins `input` for comparison, or unpins. An invalid input pins nothing.
+    pub fn pin(&mut self, input: Option<OrbitInput>) {
+        self.pinned = input.and_then(|i| i.solve().ok());
+        self.pinned_input = self.pinned.and(input);
     }
 
     /// Solves again only if the input changed.
@@ -86,6 +98,8 @@ struct Session {
     orbit: String,
     view: ViewSettings,
     speed: Option<f64>,
+    /// The pinned orbit as the text of an orbit file; empty if none.
+    pinned: String,
 }
 
 /// The remembered language, else the system's, else English.
@@ -134,6 +148,7 @@ impl OrbitApp {
         if let Some(speed) = session.speed.filter(|s| s.is_finite()) {
             state.playback_speed = speed.clamp(1.0, 1e7);
         }
+        state.pin(import_orbit(&session.pinned).ok());
         let mut view = View::default();
         view.apply(session.view);
         let mut app = Self {
@@ -159,6 +174,11 @@ impl OrbitApp {
             orbit: self.orbit_text.clone(),
             view: self.view.settings(),
             speed: Some(self.state.playback_speed),
+            pinned: self
+                .state
+                .pinned_input
+                .and_then(|input| export_orbit(&input).ok())
+                .unwrap_or_default(),
         };
         serde_json::to_string(&session).unwrap_or_default()
     }

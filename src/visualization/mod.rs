@@ -78,7 +78,13 @@ impl View {
         self.camera3.fit();
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui, lang: Lang, solved: &Result<Solution, InputError>) {
+    pub fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        lang: Lang,
+        solved: &Result<Solution, InputError>,
+        ghost: Option<&Solution>,
+    ) {
         let mut button_zoom = 1.0;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.three_d, false, "2D")
@@ -187,8 +193,12 @@ impl View {
         }
 
         if self.three_d {
-            self.camera3
-                .frame(renderer3d::framing_radius(solution), canvas);
+            self.camera3.frame(
+                ghost
+                    .map_or(0.0, renderer3d::framing_radius)
+                    .max(renderer3d::framing_radius(solution)),
+                canvas,
+            );
             let moving = ui.input(|i| i.modifiers.shift)
                 || response.dragged_by(egui::PointerButton::Secondary)
                 || response.dragged_by(egui::PointerButton::Middle);
@@ -201,15 +211,32 @@ impl View {
             if let Some((factor, pointer)) = wheel {
                 self.camera3.zoom(factor, pointer, canvas);
             }
-            renderer3d::draw(&painter, canvas, self.camera3, lang, solution, self.layers);
+            renderer3d::draw(
+                &painter,
+                canvas,
+                self.camera3,
+                lang,
+                solution,
+                ghost,
+                self.layers,
+            );
         } else {
-            self.camera.frame(orbit_renderer::bounds(solution), canvas);
+            self.camera
+                .frame(orbit_renderer::bounds(solution, ghost), canvas);
             self.camera.pan(response.drag_delta());
             self.camera.zoom(button_zoom, canvas.center(), canvas);
             if let Some((factor, pointer)) = wheel {
                 self.camera.zoom(factor, pointer, canvas);
             }
-            orbit_renderer::draw(&painter, canvas, self.camera, lang, solution, self.layers);
+            orbit_renderer::draw(
+                &painter,
+                canvas,
+                self.camera,
+                lang,
+                solution,
+                ghost,
+                self.layers,
+            );
         }
         if below > 0.0 {
             show_spaces(ui, lang, solution, self.spaces, below);

@@ -12,7 +12,7 @@ use super::annotations::{Labels, scale_bar};
 use super::camera3d::Camera3;
 use super::orbit_renderer::{Layers, TEXT};
 use environment::{axes, central_body, reference_plane};
-use orbit::{angles, orbit, orbit_references, spacecraft};
+use orbit::{angles, orbit, orbit_references, pinned_orbit, spacecraft};
 use scene::Scene;
 
 /// Radius of the sphere around the focus that a fitted view must contain.
@@ -30,6 +30,7 @@ pub fn draw(
     camera: Camera3,
     lang: Lang,
     solution: &Solution,
+    ghost: Option<&Solution>,
     layers: Layers,
 ) {
     let scene = Scene {
@@ -53,13 +54,19 @@ pub fn draw(
     labels.reserve(caption);
 
     let frame = solution.elements.orientation();
-    let size = framing_radius(solution) * 1.1;
+    let size = ghost
+        .map_or(0.0, framing_radius)
+        .max(framing_radius(solution))
+        * 1.1;
     if layers.plane {
         reference_plane(&scene, &mut labels, lang, layers, size);
     }
     central_body(&scene, &mut labels, lang, solution, layers.labels);
     if layers.plane {
         axes(&scene, &mut labels, layers, size);
+    }
+    if let Some(ghost) = ghost {
+        pinned_orbit(&scene, &mut labels, lang, ghost, layers.labels);
     }
     orbit(&scene, solution, &frame);
     if layers.reference {

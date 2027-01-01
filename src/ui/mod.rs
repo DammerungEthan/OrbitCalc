@@ -1,6 +1,7 @@
 //! Pages and shared widgets.
 
 pub mod calculations;
+mod comparison;
 pub mod files;
 pub mod navigation;
 pub mod parameters;

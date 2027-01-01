@@ -2,6 +2,7 @@
 //! degrees) in, SI results out.
 
 mod calculations;
+mod comparison;
 mod examples;
 mod orbit;
 mod playback;
@@ -9,6 +10,7 @@ mod prediction;
 mod saved;
 
 pub use calculations::{Calculation, CalculationGroup, Quantity, calculations};
+pub use comparison::{Comparison, Reason, compare, explain};
 pub use examples::Example;
 pub use orbit::{
     CentralChoice, ErrorKind, Field, InputError, OrbitInput, SizeKind, Solution, SpacecraftResults,
