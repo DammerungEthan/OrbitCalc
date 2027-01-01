@@ -1,7 +1,7 @@
 # OrbitCalc: guía para agentes
 
 Calculadora y visualizador de órbitas keplerianas en Rust (`eframe`/`egui`).
-Versión 0.2. Estado detallado en `PROJECT_STATUS.md`.
+Versión 0.3. Estado detallado en `PROJECT_STATUS.md`.
 
 ## Comandos
 

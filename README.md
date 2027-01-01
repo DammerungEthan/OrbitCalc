@@ -111,7 +111,8 @@ chmod +x OrbitCalc-x86_64.AppImage
 
 The Linux files need `glibc` 2.39 or newer, so they may not start on older
 distributions. To package the AppImage yourself (needs `curl` and
-`libxkbcommon-x11-0`), run `packaging/linux/build-appimage.sh`.
+`libxkbcommon-x11-0`), run `packaging/linux/build-appimage.sh`, optionally with
+the path of an already built binary.
 
 ### Platforms
 

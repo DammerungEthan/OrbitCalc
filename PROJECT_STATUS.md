@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Version 0.2: 3D view complete.** The 0.1 phases (1–4) are done except hands-on
+**Version 0.3: understanding orbits (phase B) complete.** The 0.1 phases (1–4) are done except hands-on
 testing on Windows and Wayland.
 
 ## Completed
@@ -40,9 +40,12 @@ testing on Windows and Wayland.
 - Phase B, started while Phase A still lacks the hands-on tests: hodograph and
   effective potential (`physics/representations.rs`,
   `visualization/spaces.rs`), and equal-time sectors as a layer of the 2D view
-  (second law). Not in release 0.2.0.
+  (second law).
 - Phase B closed: a pinned orbit to compare with (`ui/comparison.rs`) and
   rule-based explanations of the differences (`models/comparison.rs`).
+
+- Release 0.3.0 published with the phase B views, also before the hands-on
+  testing below.
 
 ## Pending
 

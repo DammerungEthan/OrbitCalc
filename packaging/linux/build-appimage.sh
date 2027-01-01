@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Builds the release binary and packages it as dist/OrbitCalc-x86_64.AppImage.
-# Needs cargo, curl and libxkbcommon-x11-0.
+# Packages dist/OrbitCalc-x86_64.AppImage from BINARY, or builds the release
+# binary first. Usage: build-appimage.sh [BINARY]
+# Needs curl, libxkbcommon-x11-0 and, without BINARY, cargo. Pass the binary from
+# CI for a release: one built on a newer system needs that newer glibc.
 set -euo pipefail
 
 TOOL_VERSION=1.9.1
@@ -9,6 +11,7 @@ RUNTIME_VERSION=20251108
 RUNTIME_SHA256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 
 here=$(cd "$(dirname "$0")" && pwd)
+binary=${1:+$(readlink -f "$1")}
 cd "$here/../.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -24,10 +27,13 @@ fetch "$releases/type2-runtime/releases/download/$RUNTIME_VERSION/runtime-x86_64
     "$RUNTIME_SHA256" "$work/runtime"
 chmod +x "$work/appimagetool"
 
-cargo build --release --locked
+if [ -z "$binary" ]; then
+    cargo build --release --locked
+    binary=target/release/orbitcalc
+fi
 
 app=$work/OrbitCalc.AppDir
-install -Dm755 target/release/orbitcalc "$app/usr/bin/orbitcalc"
+install -Dm755 "$binary" "$app/usr/bin/orbitcalc"
 install -Dm644 LICENSE "$app/usr/share/licenses/orbitcalc/LICENSE"
 install -Dm644 "$here/orbitcalc.desktop" "$app/usr/share/applications/orbitcalc.desktop"
 install -Dm644 "$here/orbitcalc.svg" "$app/usr/share/icons/hicolor/scalable/apps/orbitcalc.svg"
