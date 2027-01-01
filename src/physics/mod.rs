@@ -13,9 +13,8 @@
 //! # Numerical limitations
 //!
 //! * Arithmetic is IEEE 754 double precision.
-//! * Time since periapsis on an ellipse is in `[0, T)`. For very eccentric
-//!   orbits `T` is so large that times just before periapsis are resolved less
-//!   finely: about `1e-7` rad of true anomaly at `e = 0.99999`.
+//! * On very eccentric ellipses, times just before periapsis are more precise
+//!   as a negative value from `time_from_periapsis` than in `[0, T)`.
 //! * `0 < |e − 1| < 1e-8` is rejected: use an exactly parabolic orbit instead.
 //! * Below `e = 1e-8` the periapsis direction is treated as undefined, and below
 //!   `sin i = 1e-8` the ascending node is treated as undefined.

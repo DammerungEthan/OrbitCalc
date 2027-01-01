@@ -29,6 +29,12 @@ impl OrbitShape {
         (e != 1.0).then(|| self.semi_latus_rectum() / ((1.0 - e) * (1.0 + e)).abs().sqrt())
     }
 
+    /// Whether the periapsis lies inside a central body of radius
+    /// `body_radius`, so the trajectory would hit its surface.
+    pub fn hits_surface(&self, body_radius: f64) -> bool {
+        self.periapsis() < body_radius
+    }
+
     /// Orbit equation `r = p / (1 + e cos ν)`.
     pub fn radius(&self, nu: f64) -> Result<f64, OrbitError> {
         let nu = self.normalize_true_anomaly(nu)?;

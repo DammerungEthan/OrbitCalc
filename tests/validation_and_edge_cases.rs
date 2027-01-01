@@ -123,18 +123,29 @@ fn time_and_true_anomaly_round_trip() {
     for e in [0.0, 0.3, 0.9, 0.99999, 1.0, 1.00001, 2.5] {
         let shape = OrbitShape::from_periapsis(7e6, e).unwrap();
         for nu in [-1.5_f64, -0.2, 0.0, 0.001, 1.0, 1.9] {
-            let t = time_since_periapsis(MU, shape, nu).unwrap();
-            let back = true_anomaly_at(MU, shape, t).unwrap();
-            // A time stored as f64 has finite resolution. On very eccentric
-            // ellipses, ν < 0 is a time just short of a very long period, so
-            // allow for the angle swept in one rounding step of `t`.
-            let [_, vy] = velocity_perifocal(MU, shape, 0.0).unwrap();
-            let periapsis_rate = vy / shape.periapsis();
-            let epsilon = 1e-9 + 2.0 * periapsis_rate * t.abs() * f64::EPSILON;
             let expected = shape.normalize_true_anomaly(nu).unwrap();
-            assert_abs_diff_eq!(back, expected, epsilon = epsilon);
+            let t = time_from_periapsis(MU, shape, nu).unwrap();
+            let back = true_anomaly_at(MU, shape, t).unwrap();
+            assert_abs_diff_eq!(back, expected, epsilon = 1e-9);
         }
     }
+}
+
+#[test]
+fn time_since_periapsis_is_positive_on_ellipses() {
+    let shape = OrbitShape::from_periapsis(7e6, 0.3).unwrap();
+    let t_period = period(MU, shape).unwrap();
+    let signed = time_from_periapsis(MU, shape, -0.5).unwrap();
+    assert!(signed < 0.0);
+    let since = time_since_periapsis(MU, shape, -0.5).unwrap();
+    assert_relative_eq!(since, signed + t_period);
+}
+
+#[test]
+fn detects_orbits_that_hit_the_body() {
+    let shape = OrbitShape::from_apsides(6_000e3, 9_000e3).unwrap();
+    assert!(shape.hits_surface(6_378e3));
+    assert!(!shape.hits_surface(1_737e3));
 }
 
 #[test]

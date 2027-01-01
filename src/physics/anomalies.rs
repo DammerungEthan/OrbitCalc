@@ -44,9 +44,14 @@ pub fn mean_from_hyperbolic(h: f64, e: f64) -> f64 {
 /// Solves `M = E − e·sin E` for `E` in `(−π, π]`; `M` may be any angle.
 pub fn solve_kepler_elliptic(mean: f64, e: f64) -> Result<f64, OrbitError> {
     finite("mean anomaly", mean)?;
-    let mut m = mean.rem_euclid(TAU);
-    if m > PI {
-        m -= TAU;
+    // Only reduce angles outside (−π, π]: the round trip through rem_euclid
+    // would destroy the low digits of a small negative M.
+    let mut m = mean;
+    if m.abs() > PI {
+        m = m.rem_euclid(TAU);
+        if m > PI {
+            m -= TAU;
+        }
     }
     // The equation is odd: solve for |M|, where E lies in [|M|, min(|M|+e, π)].
     let target = m.abs();

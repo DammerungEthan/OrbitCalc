@@ -92,11 +92,9 @@ Unperturbed two-body Keplerian conics.
 ## Limitations
 
 - No N-body effects, oblateness (J2), drag, radiation pressure or maneuvers.
-- The library does not check whether an orbit intersects the central body.
 - `0 < |e − 1| < 1e-8` is rejected; use `e = 1` exactly.
 - Rectilinear (zero angular momentum) trajectories are not supported.
-- Double precision only. For very eccentric ellipses, times just before
-  periapsis are resolved less finely (about `1e-7` rad at `e = 0.99999`).
+- Double precision only.
 
 ## Roadmap
 

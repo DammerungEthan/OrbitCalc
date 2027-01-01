@@ -7,7 +7,7 @@ use super::anomalies::{
     solve_kepler_elliptic, solve_kepler_hyperbolic, true_from_eccentric, true_from_hyperbolic,
 };
 use super::error::{OrbitError, checked, finite, positive};
-use super::orbital_elements::{OrbitShape, wrap_tau};
+use super::orbital_elements::{OrbitShape, wrap_pi};
 
 /// Period `T = 2π√(a³/μ)`, s. Elliptic orbits only.
 pub fn period(mu: f64, shape: OrbitShape) -> Result<f64, OrbitError> {
@@ -33,16 +33,17 @@ pub fn mean_motion(mu: f64, shape: OrbitShape) -> Result<f64, OrbitError> {
     positive("mean motion", n)
 }
 
-/// Time since periapsis passage, s.
+/// Signed time from the nearest periapsis passage, s: negative before it.
+/// Ellipses give a value in `(−T/2, T/2]`.
 ///
-/// Ellipses give a value in `[0, T)`. Open orbits give a signed value, negative
-/// before periapsis.
-pub fn time_since_periapsis(mu: f64, shape: OrbitShape, nu: f64) -> Result<f64, OrbitError> {
-    let nu = shape.normalize_true_anomaly(nu)?;
+/// Unlike [`time_since_periapsis`], this keeps full precision just before
+/// periapsis on very eccentric ellipses.
+pub fn time_from_periapsis(mu: f64, shape: OrbitShape, nu: f64) -> Result<f64, OrbitError> {
+    let nu = wrap_pi(shape.normalize_true_anomaly(nu)?);
     let n = mean_motion(mu, shape)?;
     let e = shape.eccentricity();
     let mean = if e < 1.0 {
-        wrap_tau(mean_from_eccentric(eccentric_from_true(nu, e), e))
+        mean_from_eccentric(eccentric_from_true(nu, e), e)
     } else if e == 1.0 {
         // Barker's equation: M = D + D³/3, D = tan(ν/2).
         let d = (nu / 2.0).tan();
@@ -50,10 +51,23 @@ pub fn time_since_periapsis(mu: f64, shape: OrbitShape, nu: f64) -> Result<f64, 
     } else {
         mean_from_hyperbolic(hyperbolic_from_true(nu, e), e)
     };
-    checked("time since periapsis", mean / n)
+    checked("time from periapsis", mean / n)
 }
 
-/// Inverse of [`time_since_periapsis`]: true anomaly after `seconds` from
+/// Time since the last periapsis passage, s.
+///
+/// Ellipses give a value in `[0, T)`. Open orbits pass periapsis only once, so
+/// they give the signed value of [`time_from_periapsis`].
+pub fn time_since_periapsis(mu: f64, shape: OrbitShape, nu: f64) -> Result<f64, OrbitError> {
+    let time = time_from_periapsis(mu, shape, nu)?;
+    if shape.eccentricity() < 1.0 && time < 0.0 {
+        checked("time since periapsis", time + period(mu, shape)?)
+    } else {
+        Ok(time)
+    }
+}
+
+/// Inverse of [`time_from_periapsis`] and [`time_since_periapsis`]: true anomaly after `seconds` from
 /// periapsis passage. `seconds` may be negative or exceed one period.
 pub fn true_anomaly_at(mu: f64, shape: OrbitShape, seconds: f64) -> Result<f64, OrbitError> {
     finite("time", seconds)?;
