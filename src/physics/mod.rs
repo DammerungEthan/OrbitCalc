@@ -28,7 +28,9 @@ pub mod orbital_energy;
 pub mod orbital_geometry;
 pub mod orbital_period;
 pub mod orbital_velocity;
+pub mod orientation;
 
 pub use celestial_bodies::{BodyId, CelestialBody};
 pub use error::OrbitError;
 pub use orbital_elements::{ConicKind, KeplerianElements, OrbitShape, Singularity};
+pub use orientation::Orientation;

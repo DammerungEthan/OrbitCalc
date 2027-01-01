@@ -13,52 +13,61 @@ const MAX_DEPTH: u32 = 24;
 /// Samples the conic for curve parameters in `[from, to]`. Parts off the canvas
 /// are left coarse.
 pub fn trace(shape: OrbitShape, from: f64, to: f64, camera: Camera, canvas: Rect) -> Vec<Pos2> {
+    let point = |u| camera.to_screen(shape.point_at_parameter(u), canvas);
+    sample(point, from, to, canvas, f32::INFINITY)
+        .into_iter()
+        .map(|(_, position)| position)
+        .collect()
+}
+
+/// Screen polyline of any parametric curve, as `(parameter, position)`. Visible
+/// segments follow the curve within the tolerance and are no longer than
+/// `max_length` points.
+pub fn sample(
+    point: impl Fn(f64) -> Pos2,
+    from: f64,
+    to: f64,
+    canvas: Rect,
+    max_length: f32,
+) -> Vec<(f64, Pos2)> {
     let tracer = Tracer {
-        shape,
-        camera,
+        point,
         canvas,
+        max_length,
     };
     let step = (to - from) / f64::from(INITIAL_SEGMENTS);
-    let mut points = vec![tracer.point(from)];
+    let at = |u| (u, (tracer.point)(u));
+    let mut points = vec![at(from)];
     for i in 0..INITIAL_SEGMENTS {
         let u0 = from + step * f64::from(i);
         let u1 = from + step * f64::from(i + 1);
-        tracer.refine(
-            (u0, tracer.point(u0)),
-            (u1, tracer.point(u1)),
-            0,
-            &mut points,
-        );
+        tracer.refine(at(u0), at(u1), 0, &mut points);
     }
     points
 }
 
-struct Tracer {
-    shape: OrbitShape,
-    camera: Camera,
+struct Tracer<F> {
+    point: F,
     canvas: Rect,
+    max_length: f32,
 }
 
-impl Tracer {
-    fn point(&self, u: f64) -> Pos2 {
-        self.camera
-            .to_screen(self.shape.point_at_parameter(u), self.canvas)
-    }
-
+impl<F: Fn(f64) -> Pos2> Tracer<F> {
     /// Appends the points after `a` up to and including `b`.
-    fn refine(&self, a: (f64, Pos2), b: (f64, Pos2), depth: u32, out: &mut Vec<Pos2>) {
+    fn refine(&self, a: (f64, Pos2), b: (f64, Pos2), depth: u32, out: &mut Vec<(f64, Pos2)>) {
         let u = 0.5 * (a.0 + b.0);
-        let middle = (u, self.point(u));
+        let middle = (u, (self.point)(u));
         let deviation = distance_to_segment(middle.1, a.1, b.1);
         let mut extent = Rect::from_two_pos(a.1, b.1);
         extent.extend_with(middle.1);
         let visible = extent.expand(deviation + 2.0).intersects(self.canvas);
-        if visible && deviation > TOLERANCE && depth < MAX_DEPTH {
+        let coarse = deviation > TOLERANCE || a.1.distance(b.1) > self.max_length;
+        if visible && coarse && depth < MAX_DEPTH {
             self.refine(a, middle, depth + 1, out);
             self.refine(middle, b, depth + 1, out);
         } else {
-            out.push(middle.1);
-            out.push(b.1);
+            out.push(middle);
+            out.push(b);
         }
     }
 }

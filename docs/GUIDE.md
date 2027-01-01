@@ -42,10 +42,11 @@ it is fixed. *Reset parameters* returns to the starting example.
 | **ω**, argument of periapsis | Which way the orbit points within its plane. | Angle from the ascending node to the closest point. |
 | **ν**, true anomaly | Where the spacecraft is now. | `0°` at periapsis · `180°` at apoapsis. |
 
-The picture shows the **orbital plane seen face on**. That is why `i`, `Ω` and
-`ω` do not change it: they orient the plane in space without changing its shape.
+The **2D** view shows the **orbital plane seen face on**. That is why `i`, `Ω`
+and `ω` do not change it: they orient the plane in space without changing its
+shape. To see their effect use the **3D** view (section 5).
 
-## 4. Reading the picture
+## 4. Reading the 2D picture
 
 | What you see | What it is |
 |---|---|
@@ -75,7 +76,39 @@ so you can compare two orbits by changing a value.
 The boxes above hide reference lines, labels, radius vector or velocity. Labels
 with no free space hide themselves.
 
-## 5. Reading the results
+## 5. The 3D view
+
+Switch it on with **2D / 3D** above the picture. It shows the orbit in the
+**reference frame**, with the central body at the origin.
+
+| What you see | What it is |
+|---|---|
+| Grey rings and spokes | The **reference plane** (the equator, or the ecliptic for the Sun). |
+| **X, Y, Z** axes | `X` is the reference direction; `Z` is normal to the plane. |
+| Faint blue fill | The orbital plane (closed orbits only). |
+| Darker curve | The part of the orbit **below** the reference plane. |
+| Very faint curve | The part hidden **behind** the central body. |
+| Purple line | **Line of nodes**, where the two planes meet. |
+| Ascending / descending node | Where the spacecraft crosses the plane going north / south. |
+| **Ω** arc | In the reference plane, from `X` to the ascending node. |
+| **ω** arc | In the orbital plane, from the ascending node to periapsis. |
+| **ν** arc | In the orbital plane, from periapsis to the spacecraft. |
+| **i** arc and **h** arrow | `h` is normal to the orbit; `i` is how far it leans from `Z`. |
+
+**Moving:** drag to rotate; right-drag (or Shift-drag) to move; scroll to zoom;
+double-click to reset.
+
+**Views:** *Isometric*, *Top* (from `Z`), *Front*, *Side* and *Face-on*, which has
+the same shape as the 2D view.
+
+The projection is **orthographic**: no perspective, so parallel lines stay
+parallel. Angles and lengths only look undistorted when their plane faces you.
+The exact values are those in the fields.
+
+Try this: change `i` and watch the plane lift; change `Ω` and watch the line of
+nodes turn; change `ω` and watch the ellipse turn within its plane.
+
+## 6. Reading the results
 
 | Result | Meaning |
 |---|---|
@@ -95,14 +128,14 @@ with no free space hide themselves.
 The **spacecraft mass** only affects total energy and orbital angular momentum.
 It does not change the path.
 
-## 6. Warnings
+## 7. Warnings
 
 - **Would hit the body:** periapsis is below the surface.
 - **Periapsis undefined:** the orbit is circular, so `ω` and `ν` are measured
   from an arbitrary origin.
 - **Ascending node undefined:** the orbit is equatorial, so `Ω` is arbitrary.
 
-## 7. Examples to try
+## 8. Examples to try
 
 Around the Earth:
 
@@ -116,7 +149,7 @@ Around the Earth:
 For a **parabola**, switch to *periapsis*, enter a radius (9000, say) and set
 `e = 1`.
 
-## 8. Limits
+## 9. Limits
 
 This is an ideal **two-body** model: no oblateness, atmosphere, radiation
 pressure, other bodies or maneuvers. It is for learning and estimating, not for

@@ -2,7 +2,8 @@
 
 ## Current phase
 
-**Phase 4 (refinement): in progress.** Only hands-on testing is left.
+**Version 0.2: 3D view complete.** The 0.1 phases (1–4) are done except hands-on
+testing on Windows and Wayland.
 
 ## Completed
 
@@ -22,6 +23,9 @@
 
 - Animation in orbital time (`models/playback.rs`), with play/pause and speed.
 
+- 0.2: orthographic 3D view (`physics/orientation.rs`,
+  `visualization/camera3d.rs`, `renderer3d.rs`).
+
 ## Pending
 
 - Open the application on Windows and on a Wayland session.
@@ -37,7 +41,7 @@
 src/lib.rs          i18n, physics/ and models/, none depends on a UI
   models/           orbit (input to solution), calculations, playback
 src/main.rs         app.rs, ui/ (pages), visualization/ (eframe)
-  visualization/    camera, curve, orbit_renderer, annotations
+  visualization/    camera, camera3d, curve, orbit_renderer, renderer3d, annotations
 tests/              reference_orbits, validation_and_edge_cases, models
 ```
 
@@ -53,9 +57,9 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-39 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+47 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Try the CI binary on Windows, then tag version 0.1.0.
+Try the 3D view on a real desktop and on Windows, then decide whether to release.

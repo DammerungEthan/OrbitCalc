@@ -44,11 +44,11 @@ inicial.
 | **ω**, argumento del periapsis | Hacia dónde apunta la órbita dentro de su plano. | Ángulo desde el nodo ascendente hasta el punto más cercano. |
 | **ν**, anomalía verdadera | Dónde está la nave ahora. | `0°` en el periapsis · `180°` en el apoapsis. |
 
-El dibujo muestra el **plano de la órbita visto de frente**. Por eso `i`, `Ω` y
-`ω` no cambian el dibujo: orientan ese plano en el espacio, pero no cambian su
-forma.
+La vista **2D** muestra el **plano de la órbita visto de frente**. Por eso `i`,
+`Ω` y `ω` no cambian ese dibujo: orientan el plano en el espacio, pero no cambian
+su forma. Para ver su efecto usa la vista **3D** (sección 5).
 
-## 4. Cómo interpretar el dibujo
+## 4. Cómo interpretar el dibujo 2D
 
 | Lo que ves | Qué es |
 |---|---|
@@ -78,7 +78,39 @@ escala queda fija, y así puedes comparar dos órbitas cambiando un valor.
 Las casillas superiores ocultan líneas de referencia, etiquetas, radio vector o
 velocidad. Si no hay sitio, algunas etiquetas se ocultan solas.
 
-## 5. Cómo interpretar los resultados
+## 5. La vista 3D
+
+Se activa con **2D / 3D**, encima del dibujo. Muestra la órbita en el
+**sistema de referencia**, con el cuerpo central en el origen.
+
+| Lo que ves | Qué es |
+|---|---|
+| Anillos y radios grises | El **plano de referencia** (el ecuador, o la eclíptica para el Sol). |
+| Ejes **X, Y, Z** | `X` es la dirección de referencia; `Z` es perpendicular al plano. |
+| Relleno azul tenue | El plano de la órbita (solo en órbitas cerradas). |
+| Curva más oscura | La parte de la órbita que está **por debajo** del plano de referencia. |
+| Curva muy tenue | La parte oculta **detrás** del cuerpo central. |
+| Línea morada | **Línea de nodos**, donde se cortan los dos planos. |
+| Nodo ascendente / descendente | Donde la nave cruza el plano hacia el norte / hacia el sur. |
+| Arco **Ω** | En el plano de referencia, desde `X` hasta el nodo ascendente. |
+| Arco **ω** | En el plano orbital, desde el nodo ascendente hasta el periapsis. |
+| Arco **ν** | En el plano orbital, desde el periapsis hasta la nave. |
+| Arco **i** y flecha **h** | `h` es perpendicular a la órbita; `i` es cuánto se aparta de `Z`. |
+
+**Moverse:** arrastra para girar; arrastra con el botón derecho (o con Mayús)
+para desplazar; la rueda acerca y aleja; doble clic restablece.
+
+**Vistas:** *Isométrica*, *Superior* (desde `Z`), *Frontal*, *Lateral* y *De
+frente al plano*, que coincide en forma con la vista 2D.
+
+La proyección es **ortográfica**: no hay perspectiva, así que las líneas
+paralelas siguen paralelas. Los ángulos y longitudes solo se ven sin deformar
+cuando su plano está de frente. Los valores exactos son los de los campos.
+
+Experimentos: cambia `i` y mira cómo se levanta el plano; cambia `Ω` y mira
+girar la línea de nodos; cambia `ω` y mira girar la elipse dentro de su plano.
+
+## 6. Cómo interpretar los resultados
 
 | Resultado | Significado |
 |---|---|
@@ -98,7 +130,7 @@ velocidad. Si no hay sitio, algunas etiquetas se ocultan solas.
 La **masa de la nave** solo afecta a la energía total y al momento angular
 orbital. No cambia la trayectoria.
 
-## 6. Avisos
+## 7. Avisos
 
 - **Chocaría con el cuerpo:** el periapsis está bajo la superficie.
 - **Periapsis no definido:** la órbita es circular, así que `ω` y `ν` se miden
@@ -106,7 +138,7 @@ orbital. No cambia la trayectoria.
 - **Nodo ascendente no definido:** la órbita es ecuatorial, así que `Ω` es
   arbitrario.
 
-## 7. Ejemplos para probar
+## 8. Ejemplos para probar
 
 Con la Tierra como cuerpo central:
 
@@ -120,7 +152,7 @@ Con la Tierra como cuerpo central:
 Para la **parábola**, cambia a *periapsis*, escribe un radio (por ejemplo 9000)
 y pon `e = 1`.
 
-## 8. Límites
+## 9. Límites
 
 Es un modelo ideal de **dos cuerpos**: no incluye achatamiento, atmósfera,
 presión de radiación, otros astros ni maniobras. Sirve para aprender y estimar,

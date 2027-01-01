@@ -12,13 +12,13 @@ use super::camera::{Bounds, Camera};
 use super::curve::trace;
 use crate::ui::widgets::format_number;
 
-const ORBIT: Color32 = Color32::from_rgb(90, 180, 255);
-const BODY: Color32 = Color32::from_rgb(70, 105, 160);
-const SPACECRAFT: Color32 = Color32::from_rgb(255, 190, 60);
-const APSIS: Color32 = Color32::from_rgb(120, 220, 160);
-const VELOCITY: Color32 = Color32::from_rgb(240, 110, 110);
-const REFERENCE: Color32 = Color32::from_gray(160);
-const TEXT: Color32 = Color32::from_gray(200);
+pub const ORBIT: Color32 = Color32::from_rgb(90, 180, 255);
+pub const BODY: Color32 = Color32::from_rgb(70, 105, 160);
+pub const SPACECRAFT: Color32 = Color32::from_rgb(255, 190, 60);
+pub const APSIS: Color32 = Color32::from_rgb(120, 220, 160);
+pub const VELOCITY: Color32 = Color32::from_rgb(240, 110, 110);
+pub const REFERENCE: Color32 = Color32::from_gray(160);
+pub const TEXT: Color32 = Color32::from_gray(200);
 
 /// Smallest drawn radius of the central body, points.
 const MIN_BODY_RADIUS: f64 = 4.0;
@@ -29,6 +29,10 @@ pub struct Layers {
     pub labels: bool,
     pub radius_vector: bool,
     pub velocity: bool,
+    /// 3D only: reference plane and axes.
+    pub plane: bool,
+    /// 3D only: arcs of the angular elements.
+    pub angles: bool,
 }
 
 impl Default for Layers {
@@ -38,12 +42,14 @@ impl Default for Layers {
             labels: true,
             radius_vector: true,
             velocity: true,
+            plane: true,
+            angles: true,
         }
     }
 }
 
 /// Curve parameter of the spacecraft.
-fn spacecraft_parameter(shape: OrbitShape, nu: f64) -> f64 {
+pub fn spacecraft_parameter(shape: OrbitShape, nu: f64) -> f64 {
     let e = shape.eccentricity();
     if e < 1.0 {
         eccentric_from_true(nu, e)

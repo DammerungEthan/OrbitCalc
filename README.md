@@ -3,8 +3,8 @@
 An orbital mechanics calculator and visualizer for Keplerian orbits, written in
 Rust, for students, educators and space science enthusiasts.
 
-> **Status:** version 0.1 in development. Calculations, desktop interface and 2D
-> visualization work on Linux; see [Roadmap](#roadmap).
+> **Status:** version 0.2 in development. Calculations, desktop interface and 2D
+> and 3D visualization work on Linux; see [Roadmap](#roadmap).
 
 See the **[user guide](docs/GUIDE.md)** ([en español](docs/GUIA.md)) for how to
 use the application and read what it shows.
@@ -12,6 +12,8 @@ use the application and read what it shows.
 ## Screenshots
 
 ![Elliptic orbit around Earth](docs/simulator.png)
+
+![3D view of the orbit in the reference frame](docs/view3d.png)
 
 ![Hyperbolic trajectory with its asymptotes](docs/hyperbola.png)
 
@@ -28,6 +30,8 @@ use the application and read what it shows.
 - Warning when a trajectory would hit the central body.
 - 2D view of the orbital plane, drawn to scale: focus, geometric centre,
   apsides, axes, asymptotes, radius and velocity vectors, direction of motion.
+- 3D view of the reference frame (orthographic): reference plane, axes, line of
+  nodes, orbit normal and arcs for `i`, `Ω`, `ω` and `ν`, with preset views.
 - Zoom, pan, view reset, and toggles for reference lines, labels and vectors.
 - Calculation pages showing each formula, the values used and the result.
 - Animation of the spacecraft in orbital time, at an adjustable speed.
@@ -63,7 +67,9 @@ cargo run --release
 - **Orbit Simulator:** choose the central body, edit the elements and move the
   spacecraft with the true anomaly slider, or press *Play* to watch it move at
   the true rate. The slider beside it sets orbital seconds per real second.
-- **View:** drag to pan, scroll to zoom, double-click or *Reset view* to fit.
+- **3D:** switch with *2D / 3D*. Drag to rotate, right-drag (or Shift-drag) to
+  move, or use the preset view buttons.
+- **View (2D):** drag to pan, scroll to zoom, double-click or *Reset view* to fit.
   The view follows the orbit automatically until you pan or zoom; after that the
   scale stays fixed, so you can compare orbits.
 - **Orbital Parameters:** the same inputs with explanations, plus spacecraft mass.
@@ -106,6 +112,7 @@ anomaly and `a` the semi-major axis (negative for hyperbolas).
 | Kepler (ellipse) | `M = E − e sin E` |
 | Kepler (hyperbola) | `M = e sinh H − H` |
 | Barker (parabola) | `D + D³/3 = 2√(μ/p³) t`, `D = tan(ν/2)` |
+| Perifocal to reference frame | `r = R3(Ω) R1(i) R3(ω) r_pf` |
 
 ### Assumptions
 
@@ -132,7 +139,8 @@ Unperturbed two-body Keplerian conics.
 - `0 < |e − 1| < 1e-8` is rejected; use `e = 1` exactly.
 - Rectilinear (zero angular momentum) trajectories are not supported.
 - Double precision only.
-- The view is the orbital plane only: `i`, `Ω` and `ω` are not drawn.
+- The 3D view draws the central body as a plain sphere: no surface, rotation or
+  axial tilt. The reference plane is not tied to any particular epoch.
 
 ## Roadmap
 
@@ -141,7 +149,7 @@ Unperturbed two-body Keplerian conics.
 3. ~~Interactive 2D orbit visualization~~
 4. Refinement and hands-on testing on Windows
 
-Possible later additions: 3D reference frame.
+5. ~~3D view (0.2)~~
 
 ## License
 
