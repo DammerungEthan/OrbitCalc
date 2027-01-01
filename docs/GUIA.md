@@ -89,6 +89,14 @@ escala queda fija, y así puedes comparar dos órbitas cambiando un valor.
 Las casillas superiores ocultan líneas de referencia, etiquetas, radio vector o
 velocidad. Si no hay sitio, algunas etiquetas se ocultan solas.
 
+### Áreas iguales
+
+Marca *Áreas iguales* (vista 2D) para ver la segunda ley de Kepler. La órbita se
+corta en 12 sectores que duran lo mismo, así que todos tienen la misma área,
+`h·Δt/2`: cortos y anchos cerca del periapsis, largos y estrechos cerca del
+apoapsis. El sector donde está la nave se ve más claro. En una órbita abierta
+solo se reparte el paso hasta cinco radios de periapsis.
+
 ### Hodógrafo y potencial efectivo
 
 Márcalos en *Ver además*; los dos siguen a la nave.

@@ -5,12 +5,14 @@ use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, 
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::Solution;
 use orbitcalc::physics::anomalies::{eccentric_from_true, hyperbolic_from_true};
+use orbitcalc::physics::orbital_period::time_from_periapsis;
+use orbitcalc::physics::representations::equal_times;
 use orbitcalc::physics::{ConicKind, OrbitShape, orbital_velocity};
 
 use super::annotations::{Labels, Priority, arrow_head, cross, diamond, scale_bar};
 use super::camera::{Bounds, Camera};
 use super::curve::trace;
-use crate::ui::widgets::format_number;
+use crate::ui::widgets::{format_duration, format_number};
 
 pub const ORBIT: Color32 = Color32::from_rgb(90, 180, 255);
 pub const BODY: Color32 = Color32::from_rgb(70, 105, 160);
@@ -23,6 +25,10 @@ pub const TEXT: Color32 = Color32::from_gray(200);
 /// Smallest drawn radius of the central body, points.
 const MIN_BODY_RADIUS: f64 = 4.0;
 
+/// Equal-time sectors drawn. Even, so that periapsis is a boundary and no
+/// sector reaches half a turn: each one is then a convex polygon.
+const SECTORS: u32 = 12;
+
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Layers {
@@ -34,6 +40,8 @@ pub struct Layers {
     pub plane: bool,
     /// 3D only: arcs of the angular elements.
     pub angles: bool,
+    /// 2D only: areas swept in equal times.
+    pub areas: bool,
 }
 
 impl Default for Layers {
@@ -45,6 +53,7 @@ impl Default for Layers {
             velocity: true,
             plane: true,
             angles: true,
+            areas: false,
         }
     }
 }
@@ -153,6 +162,10 @@ pub fn draw(
         Color32::from_gray(140),
     );
     labels.reserve(caption);
+    // Under everything else, so the fill does not tint the rest.
+    if layers.areas {
+        swept_areas(&scene, &mut labels, solution);
+    }
     // The body goes first: drawn to scale it would hide the reference lines.
     central_body(&scene, &mut labels, solution, layers.labels);
     if layers.reference {
@@ -163,6 +176,66 @@ pub fn draw(
     spacecraft(&scene, &mut labels, solution, layers);
     scale_bar(painter, &mut labels, canvas, camera.scale(), TEXT);
     labels.draw(painter);
+}
+
+/// Kepler's second law: sectors of equal time, brighter where the spacecraft is.
+fn swept_areas(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution) {
+    let shape = scene.shape;
+    let Ok(parts) = equal_times(solution.mu, shape, SECTORS) else {
+        return;
+    };
+    let closed = shape.eccentricity() < 1.0;
+    // The sector holding the spacecraft; open orbits can be beyond all of them.
+    let current = time_from_periapsis(solution.mu, shape, solution.elements.true_anomaly())
+        .ok()
+        .map(|time| {
+            let since = time - parts.start;
+            let sectors = f64::from(SECTORS);
+            let since = if closed {
+                since.rem_euclid(parts.step * sectors)
+            } else {
+                since
+            };
+            (since / parts.step).floor()
+        });
+    let focus = scene.at([0.0, 0.0]);
+    for (k, pair) in (0..SECTORS).zip(parts.anomalies.windows(2)) {
+        let from = spacecraft_parameter(shape, pair[0]);
+        let mut to = spacecraft_parameter(shape, pair[1]);
+        if closed && to <= from {
+            to += std::f64::consts::TAU;
+        }
+        let mut points = vec![focus];
+        points.extend(trace(shape, from, to, scene.camera, scene.canvas));
+        let alpha = match k {
+            k if current == Some(f64::from(k)) => 100,
+            k if k % 2 == 0 => 45,
+            _ => 20,
+        };
+        let [r, g, b, _] = ORBIT.to_array();
+        let fill = Color32::from_rgba_unmultiplied(r, g, b, alpha);
+        scene.painter.add(Shape::convex_polygon(
+            points,
+            fill,
+            Stroke::new(1.0, Color32::from_rgba_unmultiplied(r, g, b, 90)),
+        ));
+    }
+    let lang = scene.lang;
+    let text = format!(
+        "{} Δt = {}, {} = {} km²",
+        lang.pick("Equal times:", "Tiempos iguales:"),
+        format_duration(parts.step),
+        lang.pick("each area", "cada área"),
+        format_number(parts.area / 1e6),
+    );
+    let line = scene.painter.text(
+        scene.canvas.left_top() + Vec2::new(10.0, 26.0),
+        Align2::LEFT_TOP,
+        text,
+        FontId::proportional(12.0),
+        TEXT,
+    );
+    labels_out.reserve(line);
 }
 
 fn central_body(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, labels: bool) {

@@ -46,7 +46,7 @@ around.
 | **Any conic** | Circular, elliptic, parabolic and hyperbolic orbits around the Sun, the Moon, the eight planets or a custom body (by `μ` or mass). |
 | **2D view** | The orbital plane to scale: foci, apsides, axes, asymptotes, radius and velocity vectors, direction of motion. |
 | **3D view** | Reference plane, line of nodes, orbit normal and the arcs of `i`, `Ω`, `ω` and `ν`, with preset viewpoints. |
-| **Other views** | The velocity hodograph and the effective potential, following the spacecraft. |
+| **Other views** | The velocity hodograph, the effective potential and the areas swept in equal times. |
 | **Animation** | The spacecraft moves in orbital time, from real time to ×10 000 000. |
 | **Predictions** | State at a future time, next apsides, nodes and impact, when an altitude is reached, and a CSV table. |
 | **Calculations** | Every result with its formula and the values that went into it. |
@@ -117,10 +117,15 @@ distributions. To package the AppImage yourself (needs `curl` and
 | Platform | State |
 |---|---|
 | Linux, X11 | Checked on a virtual display |
-| Linux, Wayland | Supported in the build, not yet tried |
-| Windows | Built and tested in CI, interface not yet tried by hand |
+| Linux, Wayland | Supported in the build, not yet tried: [help wanted](https://github.com/DammerungEthan/OrbitCalc/issues/2) |
+| Windows | Built and tested in CI, interface not yet tried by hand: [help wanted](https://github.com/DammerungEthan/OrbitCalc/issues/1) |
 
 The application needs OpenGL; no dedicated GPU is required.
+
+**Can you help?** We have not been able to try OrbitCalc on Windows or Wayland.
+If you use either one, run it and say how it went in the
+[Windows issue](https://github.com/DammerungEthan/OrbitCalc/issues/1) or the [Wayland issue](https://github.com/DammerungEthan/OrbitCalc/issues/2). A short "it works" is
+useful too.
 
 ## Use it as a library
 
@@ -205,8 +210,8 @@ in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Roadmap
 
-- **Now:** try it on Windows and Wayland.
-- **Next:** equal-area sectors and side-by-side comparison of orbits.
+- **Now:** reports from Windows and Wayland users.
+- **Next:** side-by-side comparison of orbits.
 - **Later:** dragging the orbit on the drawing, maneuvers, and a web version.
 - **Laboratory:** look up real asteroids in JPL's public data, follow their
   published path in real time and compare it with the two-body prediction.

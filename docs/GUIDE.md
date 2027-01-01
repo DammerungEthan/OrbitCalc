@@ -87,6 +87,14 @@ so you can compare two orbits by changing a value.
 The boxes above hide reference lines, labels, radius vector or velocity. Labels
 with no free space hide themselves.
 
+### Equal areas
+
+Tick *Equal areas* (2D view) to see Kepler's second law. The orbit is cut into
+12 sectors that each take the same time, so all have the same area, `h·Δt/2`:
+short and wide near periapsis, long and thin near apoapsis. The sector holding
+the spacecraft is brighter. An open orbit splits only the passage out to five
+periapsis radii.
+
 ### Hodograph and effective potential
 
 Tick them under *Also show*; both follow the spacecraft.

@@ -39,11 +39,14 @@ testing on Windows and Wayland.
 
 - Phase B, started while Phase A still lacks the hands-on tests: hodograph and
   effective potential (`physics/representations.rs`,
-  `visualization/spaces.rs`). Not in release 0.2.0.
+  `visualization/spaces.rs`), and equal-time sectors as a layer of the 2D view
+  (second law). Not in release 0.2.0.
 
 ## Pending
 
-- Open the application on Windows and on a Wayland session.
+- Open the application on Windows and on a Wayland session. The maintainer
+  cannot, so reports are requested in [the Windows issue](https://github.com/DammerungEthan/OrbitCalc/issues/1) and
+  [the Wayland issue](https://github.com/DammerungEthan/OrbitCalc/issues/2).
 
 ## Known bugs
 
@@ -72,9 +75,9 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-62 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+64 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Try release 0.2.0 on Windows and Wayland; then equal-area sectors.
+The ghost orbit (compare two). Check the Windows and Wayland issues for reports.

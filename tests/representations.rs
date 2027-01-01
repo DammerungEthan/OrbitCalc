@@ -1,9 +1,9 @@
-//! Hodograph and effective potential. Numbers were computed outside the library
+//! Hodograph, effective potential and equal-time sectors. Numbers were computed outside the library
 //! for a = 12 000 km, e = 0.3 and μ = 398600.435507 km³/s².
 
 use approx::assert_relative_eq;
 use orbitcalc::physics::orbital_velocity::velocity_perifocal;
-use orbitcalc::physics::representations::{effective_potential, hodograph};
+use orbitcalc::physics::representations::{effective_potential, equal_times, hodograph};
 use orbitcalc::physics::{BodyId, OrbitShape};
 
 fn mu() -> f64 {
@@ -60,7 +60,59 @@ fn potential_meets_the_energy_at_the_apsides() {
 }
 
 #[test]
+fn equal_times_of_known_orbits() {
+    let ellipse = OrbitShape::from_semi_major_axis(12_000e3, 0.3).unwrap();
+    let parts = equal_times(mu(), ellipse, 12).unwrap();
+    assert_relative_eq!(parts.step, 1_090.188_526_218, max_relative = 1e-10);
+    // πab/12.
+    assert_relative_eq!(parts.area, 3.596_266_064_571e13, max_relative = 1e-10);
+    assert_eq!(parts.anomalies.len(), 13);
+    for (k, nu) in [
+        (1, 0.950_156_850_130),
+        (3, 2.138_780_521_795),
+        (6, std::f64::consts::PI),
+    ] {
+        assert_relative_eq!(parts.anomalies[k].abs(), nu, max_relative = 1e-10);
+    }
+
+    let hyperbola = OrbitShape::from_periapsis(7_000e3, 2.5).unwrap();
+    let parts = equal_times(mu(), hyperbola, 12).unwrap();
+    assert_relative_eq!(parts.start, -3_145.524_270_214, max_relative = 1e-9);
+    assert_relative_eq!(parts.area, 2.590_381_447_849e13, max_relative = 1e-9);
+}
+
+#[test]
+fn every_sector_has_the_same_area() {
+    for e in [0.0, 0.3, 0.95, 1.0, 2.5] {
+        let shape = OrbitShape::from_periapsis(7_000e3, e).unwrap();
+        let parts = equal_times(mu(), shape, 12).unwrap();
+        for pair in parts.anomalies.windows(2) {
+            // ∫ r²/2 dν by Simpson's rule, without using h.
+            let sweep = (pair[1] - pair[0]).rem_euclid(std::f64::consts::TAU);
+            let n = 2_000;
+            let sum: f64 = (0..=n)
+                .map(|i| {
+                    let weight = match i {
+                        0 => 1.0,
+                        i if i == n => 1.0,
+                        i if i % 2 == 1 => 4.0,
+                        _ => 2.0,
+                    };
+                    let nu = pair[0] + sweep * f64::from(i) / f64::from(n);
+                    let r = shape.radius(nu).unwrap();
+                    weight * 0.5 * r * r
+                })
+                .sum();
+            let area = sum * sweep / f64::from(n) / 3.0;
+            assert_relative_eq!(area, parts.area, max_relative = 1e-8);
+        }
+    }
+}
+
+#[test]
 fn rejects_meaningless_input() {
     assert!(effective_potential(mu(), 1.0, 0.0).is_err());
     assert!(effective_potential(-1.0, 1.0, 1.0).is_err());
+    let shape = OrbitShape::from_periapsis(7_000e3, 0.1).unwrap();
+    assert!(equal_times(mu(), shape, 0).is_err());
 }

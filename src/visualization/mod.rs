@@ -122,7 +122,9 @@ impl View {
                 lang.pick("Radius vector", "Radio vector"),
             );
             ui.checkbox(&mut layers.velocity, lang.pick("Velocity", "Velocidad"));
-            if self.three_d {
+            if !self.three_d {
+                ui.checkbox(&mut layers.areas, lang.pick("Equal areas", "Áreas iguales"));
+            } else {
                 ui.checkbox(
                     &mut layers.plane,
                     lang.pick("Plane and axes", "Plano y ejes"),
