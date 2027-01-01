@@ -1,101 +1,127 @@
-# OrbitCalc
+<p align="center">
+  <img src="packaging/linux/orbitcalc.svg" width="96" alt="">
+</p>
 
-An orbital mechanics calculator and visualizer for Keplerian orbits, written in
-Rust, for students, educators and space science enthusiasts.
+<h1 align="center">OrbitCalc</h1>
 
-> **Status:** version 0.2 in development. Calculations, desktop interface and 2D
-> and 3D visualization work on Linux; see [Roadmap](#roadmap).
+<p align="center">
+  Calculate and <em>see</em> Keplerian orbits: change an element, watch the orbit answer.
+</p>
 
-See the **[user guide](docs/GUIDE.md)** ([en español](docs/GUIA.md)) for how to
-use the application and read what it shows.
+<p align="center">
+  <a href="https://github.com/DammerungEthan/OrbitCalc/actions/workflows/ci.yml"><img src="https://github.com/DammerungEthan/OrbitCalc/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+</p>
 
-## Screenshots
+<p align="center">
+  <a href="docs/GUIDE.md">User guide</a> ·
+  <a href="docs/GUIA.md">Guía en español</a>
+</p>
 
-![Elliptic orbit around Earth](docs/simulator.png)
+OrbitCalc is a desktop orbital mechanics calculator and visualizer written in
+Rust, for students, educators and space enthusiasts. Pick a central body, set the
+six orbital elements and get the drawing, the numbers and the formulas behind
+them, in English or Spanish. It works offline.
 
-![3D view of the orbit in the reference frame](docs/view3d.png)
+![The orbit simulator showing an elliptic orbit around Earth](docs/simulator.png)
 
-![Hyperbolic trajectory with its asymptotes](docs/hyperbola.png)
+## Quick start
 
-## Features
-
-- Elliptic (including circular), parabolic and hyperbolic orbits.
-- Periapsis, apoapsis, semi-major and semi-minor axes, semi-latus rectum.
-- Orbital, circular and escape velocity; vis-viva equation.
-- Specific and total energy; specific and total angular momentum.
-- Period, mean motion, time since periapsis and its inverse.
-- True, eccentric, hyperbolic and mean anomaly conversions.
-- Sun, Moon and the eight planets, plus custom `μ` or central-body mass.
-- Input validation with descriptive errors and detection of singular elements.
-- Warning when a trajectory would hit the central body.
-- 2D view of the orbital plane, drawn to scale: focus, geometric centre,
-  apsides, axes, asymptotes, radius and velocity vectors, direction of motion.
-- 3D view of the reference frame (orthographic): reference plane, axes, line of
-  nodes, orbit normal and arcs for `i`, `Ω`, `ω` and `ν`, with preset views.
-- Zoom, pan, view reset, and toggles for reference lines, labels and vectors.
-- Predictions: state at a future time, upcoming apsides, nodes and impact, when
-  an altitude is reached, and a table that copies as CSV.
-- Calculation pages showing each formula, the values used and the result.
-- Animation of the spacecraft in orbital time, at an adjustable speed.
-- Example orbits: low Earth, geostationary, Molniya, Sun-synchronous, escape.
-- Export and import orbits as JSON files; the last orbit and view are restored.
-- English and Spanish interface, chosen in *Settings* and remembered.
-
-## Installation
-
-Requires a recent stable Rust toolchain with the 2024 edition (developed with
-Rust 1.101). Install it with [rustup](https://rustup.rs/).
-
-On Linux, running the application needs an X11 or Wayland session with OpenGL.
-No dedicated GPU is required.
-
-Each CI run also attaches release binaries for Linux and Windows: open the run
-under **Actions** and download `orbitcalc-Linux` or `orbitcalc-Windows`
-(GitHub asks you to sign in, and keeps them for a limited time). On Linux, make the file executable with `chmod +x orbitcalc`.
-
-## Build instructions
+You need a recent stable Rust toolchain with the 2024 edition (developed with
+Rust 1.101), which you can get from [rustup](https://rustup.rs/).
 
 ```sh
-cargo build --release
-cargo test
-```
-
-CI builds and tests on Linux and Windows.
-
-To package a Linux AppImage in `dist/` (needs `curl` and `libxkbcommon-x11-0`):
-
-```sh
-packaging/linux/build-appimage.sh
-```
-
-The AppImage needs a `glibc` as recent as the binary requires (2.39 when built on
-Debian 13), so it may not start on older distributions.
-
-## Usage
-
-```sh
+git clone https://github.com/DammerungEthan/OrbitCalc.git
+cd OrbitCalc
 cargo run --release
 ```
 
-- **Orbit Simulator:** choose the central body, edit the elements and move the
-  spacecraft with the true anomaly slider, or press *Play* to watch it move at
-  the true rate. The slider beside it sets orbital seconds per real second.
-- **3D:** switch with *2D / 3D*. Drag to rotate, right-drag (or Shift-drag) to
-  move, or use the preset view buttons.
-- **View (2D):** drag to pan, scroll to zoom, double-click or *Reset view* to fit.
-  The view follows the orbit automatically until you pan or zoom; after that the
-  scale stays fixed, so you can compare orbits.
-- **Orbital Parameters:** the same inputs with explanations, plus spacecraft mass.
-- **Predictions:** where the spacecraft will be and when, counted from its
-  current position.
-- **Calculations:** open *Values used* under a formula to inspect its inputs.
-- **Reference Data:** body properties, with links to their sources.
-- **Settings:** language, and *About* with a link to the guide. The first start
-  uses the system language if it is Spanish or English.
+Then open **Examples** and load *Molniya*, switch to **3D**, and drag to look
+around.
 
-Inputs use km, degrees and kg, with `.` as the decimal separator.
+## What you can do
 
-The `orbitcalc` crate can also be used as a library (SI units, radians):
+| | |
+|---|---|
+| **Any conic** | Circular, elliptic, parabolic and hyperbolic orbits around the Sun, the Moon, the eight planets or a custom body (by `μ` or mass). |
+| **2D view** | The orbital plane to scale: foci, apsides, axes, asymptotes, radius and velocity vectors, direction of motion. |
+| **3D view** | Reference plane, line of nodes, orbit normal and the arcs of `i`, `Ω`, `ω` and `ν`, with preset viewpoints. |
+| **Animation** | The spacecraft moves in orbital time, from real time to ×10 000 000. |
+| **Predictions** | State at a future time, next apsides, nodes and impact, when an altitude is reached, and a CSV table. |
+| **Calculations** | Every result with its formula and the values that went into it. |
+| **Save and share** | The last orbit and view are restored; orbits export to and import from JSON. |
+
+Built-in examples: low Earth, geostationary, Molniya, Sun-synchronous and Earth
+escape. Invalid input is explained next to the field, and you are warned when a
+trajectory would hit the body.
+
+## Tour
+
+### Orientation in space
+
+![3D view of a Molniya orbit with its angles](docs/view3d.png)
+
+### Open trajectories
+
+![A hyperbolic escape from Earth with its asymptotes](docs/hyperbola.png)
+
+### Predictions
+
+![State after one hour, upcoming events and altitude crossings](docs/predictions.png)
+
+### Show your work
+
+![Formulas and results on the Calculations page](docs/calculations.png)
+
+## Using the application
+
+| Action | How |
+|---|---|
+| Move the spacecraft | Drag the `ν` slider, or press **Play** |
+| Zoom | Mouse wheel, or the **−** / **+** buttons |
+| Pan (2D) | Drag |
+| Rotate (3D) | Drag |
+| Pan (3D) | Right-drag or Shift-drag |
+| Fit the orbit again | Double-click or **Reset view** |
+
+Inputs are in km, degrees and kg, with `.` as the decimal separator. The view
+follows the orbit until you zoom or pan; after that the scale stays fixed, so you
+can compare orbits. The [user guide](docs/GUIDE.md) explains every screen and how
+to read it.
+
+## Installation
+
+There is no published release yet. Besides `cargo run`, you have two options.
+
+**Linux AppImage.** Needs `curl` and `libxkbcommon-x11-0`, and downloads the
+packaging tool (checked against a fixed SHA-256):
+
+```sh
+packaging/linux/build-appimage.sh
+./dist/OrbitCalc-x86_64.AppImage
+```
+
+The AppImage requires a `glibc` as recent as the binary it contains (2.39 when
+built on Debian 13), so it may not start on older distributions.
+
+**CI builds.** Each [CI run](https://github.com/DammerungEthan/OrbitCalc/actions)
+attaches Linux and Windows binaries as `orbitcalc-Linux` and
+`orbitcalc-Windows`. GitHub asks you to sign in and keeps them for a limited
+time. On Linux, run `chmod +x orbitcalc` first.
+
+### Platforms
+
+| Platform | State |
+|---|---|
+| Linux, X11 | Checked on a virtual display |
+| Linux, Wayland | Supported in the build, not yet tried |
+| Windows | Built and tested in CI, interface not yet tried by hand |
+
+The application needs OpenGL; no dedicated GPU is required.
+
+## Use it as a library
+
+The physics is independent of the interface and works in SI units and radians:
 
 ```rust
 use orbitcalc::physics::{BodyId, OrbitShape, orbital_period};
@@ -109,10 +135,12 @@ fn main() -> Result<(), orbitcalc::physics::OrbitError> {
 }
 ```
 
-## Mathematical foundations
+## The model
 
-`μ = GM`, `p` is the semi-latus rectum, `e` the eccentricity, `ν` the true
-anomaly and `a` the semi-major axis (negative for hyperbolas).
+OrbitCalc solves the unperturbed two-body problem: two point masses, with the
+orbiting one negligible (`m ≪ M`). `μ = GM`, `p` is the semi-latus rectum, `e`
+the eccentricity, `ν` the true anomaly and `a` the semi-major axis (negative for
+hyperbolas).
 
 | Quantity | Equation |
 |---|---|
@@ -129,41 +157,55 @@ anomaly and `a` the semi-major axis (negative for hyperbolas).
 | Barker (parabola) | `D + D³/3 = 2√(μ/p³) t`, `D = tan(ν/2)` |
 | Perifocal to reference frame | `r = R3(Ω) R1(i) R3(ω) r_pf` |
 
-### Assumptions
+### Limitations
 
-- Two point masses, and the orbiting body's mass is negligible (`m ≪ M`).
-- Gravitational parameters are for each planet alone, without its moons.
-
-### Reference data
-
-Gravitational parameters come from JPL
-([astrodynamic parameters](https://ssd.jpl.nasa.gov/astro_par.html),
-[satellite physical parameters](https://ssd.jpl.nasa.gov/sats/phys_par/)),
-planet radii and rotation periods from JPL
-([planetary physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html)),
-and Sun and Moon radii and rotation periods from NASA NSSDC fact sheets. Each
-entry in `src/physics/celestial_bodies.rs` records its source.
-
-## Supported orbital models
-
-Unperturbed two-body Keplerian conics.
-
-## Limitations
+**Not for mission planning.** Real orbits drift from these results.
 
 - No N-body effects, oblateness (J2), drag, radiation pressure or maneuvers.
 - `0 < |e − 1| < 1e-8` is rejected; use `e = 1` exactly.
 - Rectilinear (zero angular momentum) trajectories are not supported.
 - Double precision only.
-- The 3D view draws the central body as a plain sphere: no surface, rotation or
-  axial tilt. The reference plane is not tied to any particular epoch.
+- The 3D view draws the central body as a plain sphere, and its reference plane
+  is not tied to any epoch.
+
+### Reference data
+
+Gravitational parameters come from JPL
+([astrodynamic parameters](https://ssd.jpl.nasa.gov/astro_par.html),
+[satellite physical parameters](https://ssd.jpl.nasa.gov/sats/phys_par/)) and are
+for each planet alone, without its moons. Planet radii and rotation periods come
+from JPL
+([planetary physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html)),
+and those of the Sun and Moon from NASA NSSDC fact sheets. Each entry in
+[`celestial_bodies.rs`](src/physics/celestial_bodies.rs) records its source.
+
+## Development
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+scripts/smoke.sh   # after a release build; needs Xvfb, scrot and python3
+```
+
+| Folder | Contents |
+|---|---|
+| `src/physics/` | Keplerian mechanics and body data |
+| `src/models/` | Input in display units to results; predictions, orbit files, examples |
+| `src/ui/`, `src/visualization/` | `egui` pages and the 2D and 3D drawings |
+| `tests/` | Checks against reference values |
+| `docs/` | User guides and screenshots |
+
+CI runs these checks on Linux and Windows. The design decisions and the
+improvement plan are in [AGENTS.md](AGENTS.md) (in Spanish), and the current state
+in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Roadmap
 
-1. ~~Mathematical foundation~~
-2. ~~Desktop interface~~
-3. ~~Interactive 2D orbit visualization~~
-4. Refinement and hands-on testing on Windows and Wayland
-5. ~~3D view (0.2)~~
+- **Now:** try it on Windows and Wayland, and publish the 0.2.0 release.
+- **Next:** the velocity hodograph, the effective potential diagram, equal-area
+  sectors and side-by-side comparison of orbits.
+- **Later:** dragging the orbit on the drawing, maneuvers, and a web version.
 
 ## License
 
