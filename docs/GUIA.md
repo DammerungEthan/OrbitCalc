@@ -130,7 +130,26 @@ girar la línea de nodos; cambia `ω` y mira girar la elipse dentro de su plano.
 La **masa de la nave** solo afecta a la energía total y al momento angular
 orbital. No cambia la trayectoria.
 
-## 7. Avisos
+## 7. Predicciones
+
+La pantalla **Predicciones** responde dónde estará la nave y cuándo pasará algo.
+Los tiempos se cuentan **desde la posición actual** (la `ν` del simulador), no
+son fechas de calendario.
+
+- **¿Dónde estará?** Escribe un tiempo y elige la unidad. *X, Y, Z* y los ángulos
+  están en el sistema de referencia de la vista 3D. El *ángulo desde X* no es la
+  longitud geográfica: no se tiene en cuenta que el cuerpo gira. *Ver en el
+  simulador* lleva la nave a ese punto.
+- **¿Qué ocurrirá?** El próximo periapsis, apoapsis, cruce de nodos e impacto. Si
+  hay impacto, no se anuncia nada posterior.
+- **¿Cuándo llegará?** Las próximas veces que cruza una altitud.
+- **Tabla:** el estado a intervalos iguales; *Copiar como CSV* la lleva a una
+  hoja de cálculo.
+
+Son exactas para el modelo de dos cuerpos. Un satélite real se aparta cada vez
+más: úsalas para aprender y estimar, no para seguir o maniobrar un satélite.
+
+## 8. Avisos
 
 - **Chocaría con el cuerpo:** el periapsis está bajo la superficie.
 - **Periapsis no definido:** la órbita es circular, así que `ω` y `ν` se miden
@@ -138,7 +157,7 @@ orbital. No cambia la trayectoria.
 - **Nodo ascendente no definido:** la órbita es ecuatorial, así que `Ω` es
   arbitrario.
 
-## 8. Ejemplos para probar
+## 9. Ejemplos para probar
 
 Con la Tierra como cuerpo central:
 
@@ -152,7 +171,7 @@ Con la Tierra como cuerpo central:
 Para la **parábola**, cambia a *periapsis*, escribe un radio (por ejemplo 9000)
 y pon `e = 1`.
 
-## 9. Límites
+## 10. Límites
 
 Es un modelo ideal de **dos cuerpos**: no incluye achatamiento, atmósfera,
 presión de radiación, otros astros ni maniobras. Sirve para aprender y estimar,

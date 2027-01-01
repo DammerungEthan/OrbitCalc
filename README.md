@@ -33,6 +33,8 @@ use the application and read what it shows.
 - 3D view of the reference frame (orthographic): reference plane, axes, line of
   nodes, orbit normal and arcs for `i`, `Ω`, `ω` and `ν`, with preset views.
 - Zoom, pan, view reset, and toggles for reference lines, labels and vectors.
+- Predictions: state at a future time, upcoming apsides, nodes and impact, when
+  an altitude is reached, and a table that copies as CSV.
 - Calculation pages showing each formula, the values used and the result.
 - Animation of the spacecraft in orbital time, at an adjustable speed.
 - English and Spanish interface, chosen in *Settings* and remembered.
@@ -73,6 +75,8 @@ cargo run --release
   The view follows the orbit automatically until you pan or zoom; after that the
   scale stays fixed, so you can compare orbits.
 - **Orbital Parameters:** the same inputs with explanations, plus spacecraft mass.
+- **Predictions:** where the spacecraft will be and when, counted from its
+  current position.
 - **Calculations:** open *Values used* under a formula to inspect its inputs.
 - **Reference Data:** body properties, with links to their sources.
 - **Settings:** language, and *About* with a link to the guide. The first start

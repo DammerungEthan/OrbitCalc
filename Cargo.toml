@@ -7,7 +7,7 @@ license = "MIT"
 repository = "https://github.com/DammerungEthan/OrbitCalc"
 
 [dependencies]
-eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit", "links", "persistence"] }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit", "links", "persistence", "clipboard"] }
 thiserror = "2"
 
 [dev-dependencies]

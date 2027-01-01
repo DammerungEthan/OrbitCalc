@@ -25,6 +25,8 @@ testing on Windows and Wayland.
 
 - 0.2: orthographic 3D view (`physics/orientation.rs`,
   `visualization/camera3d.rs`, `renderer3d.rs`).
+- Predictions page (`models/prediction.rs`, `ui/predictions.rs`): future state,
+  events up to any impact, altitude crossings, CSV table.
 
 ## Pending
 
@@ -57,7 +59,7 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-47 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+53 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task

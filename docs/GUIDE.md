@@ -128,14 +128,33 @@ nodes turn; change `ω` and watch the ellipse turn within its plane.
 The **spacecraft mass** only affects total energy and orbital angular momentum.
 It does not change the path.
 
-## 7. Warnings
+## 7. Predictions
+
+The **Predictions** page answers where the spacecraft will be and when things
+will happen. Times count **from its current position** (the simulator's `ν`);
+they are not calendar dates.
+
+- **Where will it be?** Enter a time and pick the unit. *X, Y, Z* and the angles
+  are in the reference frame of the 3D view. The *angle from X* is not a
+  geographic longitude: the body's rotation is not considered. *Show in the
+  simulator* moves the spacecraft there.
+- **What happens next?** The next periapsis, apoapsis, node crossings and impact.
+  After an impact nothing else is announced.
+- **When will it get there?** The next times it crosses an altitude.
+- **Table:** the state at equal intervals; *Copy as CSV* takes it to a
+  spreadsheet.
+
+They are exact for the two-body model. A real satellite drifts further and
+further from them: use them to learn and estimate, not to track or steer one.
+
+## 8. Warnings
 
 - **Would hit the body:** periapsis is below the surface.
 - **Periapsis undefined:** the orbit is circular, so `ω` and `ν` are measured
   from an arbitrary origin.
 - **Ascending node undefined:** the orbit is equatorial, so `Ω` is arbitrary.
 
-## 8. Examples to try
+## 9. Examples to try
 
 Around the Earth:
 
@@ -149,7 +168,7 @@ Around the Earth:
 For a **parabola**, switch to *periapsis*, enter a radius (9000, say) and set
 `e = 1`.
 
-## 9. Limits
+## 10. Limits
 
 This is an ideal **two-body** model: no oblateness, atmosphere, radiation
 pressure, other bodies or maneuvers. It is for learning and estimating, not for

@@ -329,6 +329,11 @@ pub fn playback_controls(ui: &mut egui::Ui, state: &mut OrbitState) {
     });
 }
 
+/// A bare numeric box, for pages that lay out their own labels.
+pub fn value_field(ui: &mut egui::Ui, salt: &str, value: &mut f64) {
+    number_box(ui, salt, value);
+}
+
 pub fn mass_field(ui: &mut egui::Ui, state: &mut OrbitState) {
     let error = state.error_for(Field::SpacecraftMass);
     field(

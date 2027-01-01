@@ -3,6 +3,7 @@
 pub mod calculations;
 pub mod navigation;
 pub mod parameters;
+pub mod predictions;
 pub mod reference_data;
 pub mod settings;
 pub mod simulator;
@@ -13,5 +14,6 @@ pub enum Page {
     Simulator,
     Parameters,
     Calculations,
+    Predictions,
     ReferenceData,
 }

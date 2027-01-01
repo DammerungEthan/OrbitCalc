@@ -19,6 +19,7 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Page, settings_open: &mut 
                     "Parámetros orbitales",
                 ),
                 (Page::Calculations, "Calculations", "Cálculos"),
+                (Page::Predictions, "Predictions", "Predicciones"),
                 (Page::ReferenceData, "Reference Data", "Datos de referencia"),
             ] {
                 ui.selectable_value(page, target, lang.pick(en, es));

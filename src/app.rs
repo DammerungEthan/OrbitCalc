@@ -95,6 +95,7 @@ pub struct OrbitApp {
     page: Page,
     state: OrbitState,
     view: View,
+    forecast: ui::predictions::Forecast,
     settings_open: bool,
 }
 
@@ -108,6 +109,7 @@ impl OrbitApp {
             page: Page::Simulator,
             state: OrbitState::new(initial_language(cc.storage)),
             view: View::default(),
+            forecast: Default::default(),
             settings_open: false,
         }
     }
@@ -122,6 +124,12 @@ impl eframe::App for OrbitApp {
             Page::Simulator => ui::simulator::show(ui, &mut self.state, &mut self.view),
             Page::Parameters => ui::parameters::show(ui, &mut self.state),
             Page::Calculations => ui::calculations::show(ui, &self.state),
+            Page::Predictions => {
+                if let Some(nu) = ui::predictions::show(ui, &self.state, &mut self.forecast) {
+                    self.state.input.true_anomaly_deg = nu;
+                    self.page = Page::Simulator;
+                }
+            }
             Page::ReferenceData => ui::reference_data::show(ui, lang),
         }
         if self.settings_open {
