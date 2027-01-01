@@ -210,6 +210,11 @@ CI runs these checks on Linux and Windows. The design decisions and the
 improvement plan are in [AGENTS.md](AGENTS.md) (in Spanish), and the current state
 in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
+## Contributing
+
+Help is welcome, with or without an AI assistant. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md) ([en español](CONTRIBUTING.es.md)).
+
 ## Roadmap
 
 - **Now:** reports from Windows and Wayland users.
