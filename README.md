@@ -91,23 +91,25 @@ to read it.
 
 ## Installation
 
-There is no published release yet. Besides `cargo run`, you have two options.
+Download the [latest release](https://github.com/DammerungEthan/OrbitCalc/releases/latest);
+no sign-in or Rust toolchain needed. `SHA256SUMS` lists the checksum of each file.
 
-**Linux AppImage.** Needs `curl` and `libxkbcommon-x11-0`, and downloads the
-packaging tool (checked against a fixed SHA-256):
+| File | For |
+|---|---|
+| `OrbitCalc-x86_64.AppImage` | Linux |
+| `orbitcalc-linux-x86_64` | Linux, plain binary |
+| `orbitcalc-windows-x86_64.exe` | Windows |
+
+On Linux, make the file executable before running it:
 
 ```sh
-packaging/linux/build-appimage.sh
-./dist/OrbitCalc-x86_64.AppImage
+chmod +x OrbitCalc-x86_64.AppImage
+./OrbitCalc-x86_64.AppImage
 ```
 
-The AppImage requires a `glibc` as recent as the binary it contains (2.39 when
-built on Debian 13), so it may not start on older distributions.
-
-**CI builds.** Each [CI run](https://github.com/DammerungEthan/OrbitCalc/actions)
-attaches Linux and Windows binaries as `orbitcalc-Linux` and
-`orbitcalc-Windows`. GitHub asks you to sign in and keeps them for a limited
-time. On Linux, run `chmod +x orbitcalc` first.
+The Linux files need `glibc` 2.39 or newer, so they may not start on older
+distributions. To package the AppImage yourself (needs `curl` and
+`libxkbcommon-x11-0`), run `packaging/linux/build-appimage.sh`.
 
 ### Platforms
 
@@ -202,10 +204,12 @@ in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Roadmap
 
-- **Now:** try it on Windows and Wayland, and publish the 0.2.0 release.
+- **Now:** try it on Windows and Wayland.
 - **Next:** the velocity hodograph, the effective potential diagram, equal-area
   sectors and side-by-side comparison of orbits.
 - **Later:** dragging the orbit on the drawing, maneuvers, and a web version.
+- **Laboratory:** look up real asteroids in JPL's public data, follow their
+  published path in real time and compare it with the two-body prediction.
 
 ## License
 

@@ -156,12 +156,61 @@ empezar sin que el usuario lo apruebe.**
 Cada modelo nuevo debe poder activarse y desactivarse, mostrar sus límites y no
 alterar los resultados keplerianos cuando está apagado.
 
+### Fase G: laboratorio de objetos reales (0.7)
+
+Buscar un objeto real (por ejemplo, un asteroide que pasará cerca de la Tierra),
+cargar los datos publicados y seguir su trayectoria en tiempo real. Pedida por el
+usuario el 2027-01-01.
+
+**Fuentes** (públicas y sin clave; respuestas comprobadas el 2027-01-01):
+
+| Servicio de JPL | Da |
+|---|---|
+| [CAD](https://ssd-api.jpl.nasa.gov/doc/cad.html) | Acercamientos a la Tierra: fecha, distancia y velocidad relativa. |
+| [SBDB](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) | Ficha de un asteroide o cometa y sus elementos heliocéntricos con época. |
+| [Horizons](https://ssd-api.jpl.nasa.gov/doc/horizons.html) | Posición y velocidad en cualquier fecha, respecto del Sol o de la Tierra, ya con las perturbaciones. |
+
+**Dos trayectorias, siempre rotuladas.** La *publicada* (tabla de Horizons,
+interpolada) es la que se sigue en tiempo real. La *predicha* sale de las cónicas
+de OrbitCalc a partir del estado en una fecha. La diferencia entre ambas es el
+experimento: cerca de la Tierra un asteroide sigue, respecto de ella, casi una
+hipérbola, y lejos deja de valer porque manda el Sol. Así no hace falta integrar
+N cuerpos.
+
+| Paso | Mejora | Esf. | Hecho cuando |
+|---|---|---|---|
+| G1 | **Épocas y marcos**: fecha juliana, UTC y TDB; eclíptica y ecuador J2000 | M | Conversiones contra valores publicados por JPL. |
+| G2 | **Importar un archivo de Horizons** (sin red) como trayectoria | M | Un archivo real guardado en `tests/` se lee; uno dañado da un error claro. |
+| G3 | **Buscar en la app**: próximos acercamientos y búsqueda por nombre (CAD, SBDB, Horizons) | G | Los tests usan respuestas grabadas; sin conexión hay un error claro y lo guardado sigue funcionando. |
+| G4 | **Seguir en tiempo real**: reloj, fecha elegible, distancia, velocidad y cuenta atrás al punto más cercano | M | Apophis el 13-04-2029 coincide con Horizons en distancia y hora. |
+| G5 | **Predicho contra publicado**: las dos curvas y el error a lo largo del tiempo | M | El error es cero en la época de partida y coincide con un cálculo externo en otras fechas. |
+| G6 | Escena heliocéntrica: Tierra, objeto y Sol juntos | G | Las posiciones coinciden con Horizons en tres fechas. |
+
+**Requiere antes:** *vector de estado a elementos* (fase C) y *fecha de
+referencia* (Predicciones). G5 reutiliza la *órbita fantasma* (fase B).
+
+**Reglas propias de esta fase:**
+
+- La red solo se usa cuando el usuario lo pide; el resto de la aplicación sigue
+  funcionando sin conexión. Una petición a la vez.
+- Cada dato muestra su fuente, fecha de consulta y época.
+- Seguir en tiempo real puede redibujar una vez por segundo. Es la única
+  excepción, junto a la animación, a «en reposo no redibuja».
+- Es una herramienta educativa: no calcula probabilidades de impacto ni sirve de
+  alerta.
+- La versión web (fase E) no puede consultar estos servicios directamente (no
+  autorizan peticiones desde otra página); allí valdría la importación de G2.
+
+**Fuera de esta fase:** satélites artificiales (TLE de CelesTrak), que necesitan
+el modelo SGP4, y el cálculo propio de perturbaciones (fase F).
+
 ## Orden recomendado
 
 1. Fase A, sobre todo guardar órbitas y publicar la *release*.
 2. Hodógrafo y potencial efectivo: mucho valor por poco coste.
 3. Vector de estado a elementos, y con él arrastrar y lanzar la nave.
-4. Versión web: multiplica quién puede probarlo.
+4. Laboratorio (fase G): fecha de referencia, G1 y G2, y después G3 a G5.
+5. Versión web: multiplica quién puede probarlo.
 
 ## Riesgos
 

@@ -34,10 +34,12 @@ testing on Windows and Wayland.
   AppImage script; CI cache and interface smoke test (`scripts/smoke.sh`). The
   smoke test passes in CI, and a cached run takes about 1.5 min instead of 5.5.
 
+- Release 0.2.0 published with Linux and Windows binaries and SHA-256 sums,
+  before the hands-on testing below.
+
 ## Pending
 
 - Open the application on Windows and on a Wayland session.
-- Publish the 0.2.0 release with binaries and SHA-256 sums.
 
 ## Known bugs
 
