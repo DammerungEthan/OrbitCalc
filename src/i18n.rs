@@ -69,6 +69,12 @@ pub fn spanish(english: &str) -> Option<&'static str> {
         "Neptune" => "Neptuno",
         "Custom body (μ)" => "Cuerpo propio (μ)",
         "Custom body (mass)" => "Cuerpo propio (masa)",
+        // Example orbits.
+        "Low Earth orbit (LEO)" => "Órbita baja (LEO)",
+        "Geostationary (GEO)" => "Geoestacionaria (GEO)",
+        "Molniya" => "Molniya",
+        "Sun-synchronous" => "Heliosíncrona",
+        "Earth escape" => "Escape de la Tierra",
         // Calculation groups.
         "Orbital geometry" => "Geometría orbital",
         "Orbital dynamics" => "Dinámica orbital",

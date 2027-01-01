@@ -31,6 +31,17 @@ spacecraft is and how fast it moves.
 An invalid value shows a red message under its field, and no orbit is drawn until
 it is fixed. *Reset parameters* returns to the starting example.
 
+### Saved work and orbit files
+
+The last valid orbit, the 2D or 3D view, its viewing direction and layers, the
+playback speed and the language are restored on the next start. Zoom and pan are
+not.
+
+At the top of the simulator, *Examples* loads a well-known orbit and
+*Orbit file…* exports the orbit to a JSON file or imports one. Type the full
+path; `~/` means your home folder. A file that is not an orbit is never
+overwritten.
+
 ## 3. The six orbital elements
 
 | Element | What it controls | How to read it |

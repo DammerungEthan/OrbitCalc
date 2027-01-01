@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OrbitCalc
+Comment=Keplerian orbit calculator and visualizer
+Comment[es]=Calculadora y visualizador de órbitas keplerianas
+Exec=orbitcalc
+Icon=orbitcalc
+Categories=Education;Science;Astronomy;
+Terminal=false
+StartupWMClass=OrbitCalc

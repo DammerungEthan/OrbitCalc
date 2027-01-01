@@ -69,6 +69,25 @@ impl Camera3 {
         };
     }
 
+    /// Azimuth and elevation of the viewer.
+    pub fn direction(&self) -> [f64; 2] {
+        [self.azimuth, self.elevation]
+    }
+
+    pub fn set_direction(&mut self, [azimuth, elevation]: [f64; 2]) {
+        if azimuth.is_finite() && elevation.is_finite() {
+            let quarter = std::f64::consts::FRAC_PI_2;
+            self.azimuth = azimuth;
+            self.elevation = elevation.clamp(-quarter, quarter);
+        }
+    }
+
+    /// Forgets the user's zoom and pan.
+    pub fn fit(&mut self) {
+        self.pan = Vec2::ZERO;
+        self.locked = false;
+    }
+
     /// Looks straight along `direction` (towards the viewer).
     pub fn look_from(&mut self, [x, y, z]: [f64; 3]) {
         self.elevation = z.atan2(x.hypot(y));

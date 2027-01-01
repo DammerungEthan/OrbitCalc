@@ -2,10 +2,11 @@
 
 use eframe::egui;
 use orbitcalc::i18n::Lang;
-use orbitcalc::models::{InputError, OrbitInput, Playback, Solution};
+use orbitcalc::models::{InputError, OrbitInput, Playback, Solution, export_orbit, import_orbit};
+use serde::{Deserialize, Serialize};
 
 use crate::ui::{self, Page};
-use crate::visualization::View;
+use crate::visualization::{View, ViewSettings};
 
 /// Fast enough to see a low orbit go round in a few seconds.
 const DEFAULT_SPEED: f64 = 1_000.0;
@@ -23,8 +24,7 @@ pub struct OrbitState {
 }
 
 impl OrbitState {
-    fn new(lang: Lang) -> Self {
-        let input = OrbitInput::default();
+    fn new(lang: Lang, input: OrbitInput) -> Self {
         Self {
             input,
             lang,
@@ -75,6 +75,19 @@ impl OrbitState {
 /// Key of the chosen language in eframe's storage.
 const LANGUAGE_KEY: &str = "language";
 
+/// Key of the rest of what is remembered.
+const SESSION_KEY: &str = "session";
+
+/// The orbit and view of the last session.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Session {
+    /// The last valid orbit, as the text of an orbit file.
+    orbit: String,
+    view: ViewSettings,
+    speed: Option<f64>,
+}
+
 /// The remembered language, else the system's, else English.
 fn initial_language(storage: Option<&dyn eframe::Storage>) -> Lang {
     storage
@@ -97,6 +110,11 @@ pub struct OrbitApp {
     view: View,
     forecast: ui::predictions::Forecast,
     settings_open: bool,
+    files: ui::files::Files,
+    /// Last valid orbit, as file text.
+    orbit_text: String,
+    /// What storage holds, to write only changes.
+    saved: String,
 }
 
 impl OrbitApp {
@@ -105,13 +123,44 @@ impl OrbitApp {
         cc.egui_ctx.all_styles_mut(|style| {
             style.spacing.item_spacing = egui::vec2(8.0, 6.0);
         });
-        Self {
+        // A missing or damaged session starts from the defaults.
+        let session: Session = cc
+            .storage
+            .and_then(|s| s.get_string(SESSION_KEY))
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default();
+        let input = import_orbit(&session.orbit).unwrap_or_default();
+        let mut state = OrbitState::new(initial_language(cc.storage), input);
+        if let Some(speed) = session.speed.filter(|s| s.is_finite()) {
+            state.playback_speed = speed.clamp(1.0, 1e7);
+        }
+        let mut view = View::default();
+        view.apply(session.view);
+        let mut app = Self {
             page: Page::Simulator,
-            state: OrbitState::new(initial_language(cc.storage)),
-            view: View::default(),
+            state,
+            view,
             forecast: Default::default(),
             settings_open: false,
+            files: Default::default(),
+            orbit_text: String::new(),
+            saved: String::new(),
+        };
+        app.saved = app.session();
+        app
+    }
+
+    /// The session as stored text. An invalid orbit keeps the last valid one.
+    fn session(&mut self) -> String {
+        if let Ok(text) = export_orbit(&self.state.input) {
+            self.orbit_text = text;
         }
+        let session = Session {
+            orbit: self.orbit_text.clone(),
+            view: self.view.settings(),
+            speed: Some(self.state.playback_speed),
+        };
+        serde_json::to_string(&session).unwrap_or_default()
     }
 }
 
@@ -121,7 +170,9 @@ impl eframe::App for OrbitApp {
         ui::navigation::show(ui, lang, &mut self.page, &mut self.settings_open);
         self.state.refresh();
         match self.page {
-            Page::Simulator => ui::simulator::show(ui, &mut self.state, &mut self.view),
+            Page::Simulator => {
+                ui::simulator::show(ui, &mut self.state, &mut self.view, &mut self.files);
+            }
             Page::Parameters => ui::parameters::show(ui, &mut self.state),
             Page::Calculations => ui::calculations::show(ui, &self.state),
             Page::Predictions => {
@@ -135,9 +186,14 @@ impl eframe::App for OrbitApp {
         if self.settings_open {
             ui::settings::show(ui.ctx(), &mut self.state.lang, &mut self.settings_open);
         }
-        // Write a language change at once: eframe's own save only happens on a
-        // clean exit or while frames are being drawn.
-        if self.state.lang != lang
+        if ui::files::show(ui.ctx(), &mut self.state, &mut self.files) {
+            self.view.fit();
+            ui.ctx().request_repaint();
+        }
+        // Write changes at once: eframe's own save only happens on a clean exit
+        // or while frames are being drawn. Wait for a drag or animation to end.
+        let settled = self.state.playback.is_none() && !ui.input(|i| i.pointer.any_down());
+        if (self.state.lang != lang || (settled && self.session() != self.saved))
             && let Some(storage) = frame.storage_mut()
         {
             self.save(storage);
@@ -158,5 +214,7 @@ impl eframe::App for OrbitApp {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         storage.set_string(LANGUAGE_KEY, self.state.lang.code().to_owned());
+        self.saved = self.session();
+        storage.set_string(SESSION_KEY, self.saved.clone());
     }
 }

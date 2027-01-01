@@ -2,11 +2,14 @@
 //! degrees) in, SI results out.
 
 mod calculations;
+mod examples;
 mod orbit;
 mod playback;
 mod prediction;
+mod saved;
 
 pub use calculations::{Calculation, CalculationGroup, Quantity, calculations};
+pub use examples::Example;
 pub use orbit::{
     CentralChoice, ErrorKind, Field, InputError, OrbitInput, SizeKind, Solution, SpacecraftResults,
 };
@@ -14,3 +17,4 @@ pub use playback::Playback;
 pub use prediction::{
     Event, EventKind, Prediction, crossings, impact, predict, time_until, upcoming_events,
 };
+pub use saved::{FileError, export_orbit, import_orbit};

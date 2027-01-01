@@ -37,6 +37,8 @@ use the application and read what it shows.
   an altitude is reached, and a table that copies as CSV.
 - Calculation pages showing each formula, the values used and the result.
 - Animation of the spacecraft in orbital time, at an adjustable speed.
+- Example orbits: low Earth, geostationary, Molniya, Sun-synchronous, escape.
+- Export and import orbits as JSON files; the last orbit and view are restored.
 - English and Spanish interface, chosen in *Settings* and remembered.
 
 ## Installation
@@ -59,6 +61,15 @@ cargo test
 ```
 
 CI builds and tests on Linux and Windows.
+
+To package a Linux AppImage in `dist/` (needs `curl` and `libxkbcommon-x11-0`):
+
+```sh
+packaging/linux/build-appimage.sh
+```
+
+The AppImage needs a `glibc` as recent as the binary requires (2.39 when built on
+Debian 13), so it may not start on older distributions.
 
 ## Usage
 

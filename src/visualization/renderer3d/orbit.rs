@@ -1,0 +1,255 @@
+//! The orbit, its reference lines and angles, and the spacecraft.
+
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
+
+use eframe::egui::{Color32, Pos2, Shape, Stroke};
+use orbitcalc::i18n::Lang;
+use orbitcalc::models::Solution;
+use orbitcalc::physics::{ConicKind, Orientation, orbital_velocity};
+
+use super::super::annotations::{Labels, Priority, arrow_head, diamond};
+use super::super::orbit_renderer::{
+    APSIS, Layers, ORBIT, REFERENCE, SPACECRAFT, TEXT, VELOCITY, spacecraft_parameter,
+};
+use super::framing_radius;
+use super::scene::*;
+use crate::ui::widgets::format_number;
+
+/// Largest curve parameter to draw.
+pub(super) fn parameter_limit(scene: &Scene<'_>, solution: &Solution) -> f64 {
+    let far = f64::from(scene.canvas.width() + scene.canvas.height()) * scene.point;
+    solution.shape().parameter_at_radius(
+        (framing_radius(solution) * 1.5)
+            .max(far)
+            .max(solution.radius),
+    )
+}
+
+pub(super) fn orbit(scene: &Scene<'_>, solution: &Solution, frame: &Orientation) {
+    let shape = solution.shape();
+    let world = |u| frame.to_reference(shape.point_at_parameter(u));
+
+    // A faint fill makes the tilt of a closed orbit readable.
+    if shape.eccentricity() < 1.0 {
+        let points: Vec<Pos2> = (0..180)
+            .map(|k| scene.at(world(TAU * f64::from(k) / 180.0)))
+            .collect();
+        scene.painter.add(Shape::convex_polygon(
+            points,
+            ORBIT.gamma_multiply(0.07),
+            Stroke::NONE,
+        ));
+    }
+
+    let limit = parameter_limit(scene, solution);
+    scene.curve(world, -limit, limit, Stroke::new(2.0, ORBIT), true);
+
+    let places = if shape.eccentricity() < 1.0 {
+        [1.1, 2.6, -1.9]
+    } else {
+        let near = shape.parameter_at_radius(2.5 * shape.periapsis());
+        [-near, 0.5 * near, near]
+    };
+    let craft = spacecraft_parameter(shape, solution.elements.true_anomaly());
+    let craft = scene.at(world(craft));
+    for u in places {
+        let (here, ahead) = (scene.at(world(u)), scene.at(world(u + 1e-4)));
+        if here.distance(craft) > 30.0 && !scene.camera.hidden_by_ball(world(u), scene.body) {
+            arrow_head(scene.painter, here, ahead - here, 11.0, ORBIT);
+        }
+    }
+}
+
+/// Line of apsides, line of nodes and the points on them.
+pub(super) fn orbit_references(
+    scene: &Scene<'_>,
+    labels: &mut Labels,
+    lang: Lang,
+    solution: &Solution,
+    frame: &Orientation,
+    show_labels: bool,
+) {
+    let shape = solution.shape();
+    let stroke = Stroke::new(1.0, REFERENCE);
+    let p = shape.semi_latus_rectum();
+
+    let mut mark = |at: Vector, text: String, colour: Color32, priority: Priority| {
+        let screen = scene.at(at);
+        let shown = if scene.camera.hidden_by_ball(at, scene.body) {
+            colour.gamma_multiply(HIDDEN)
+        } else {
+            colour
+        };
+        diamond(scene.painter, screen, 5.0, shown);
+        if show_labels {
+            labels.add(priority, screen, scene.outward(screen, 10.0), text, colour);
+        }
+    };
+
+    if shape.kind() != ConicKind::Circular {
+        let periapsis = scaled(frame.periapsis, shape.periapsis());
+        let far = shape.apoapsis();
+        let other = scaled(frame.periapsis, -far.unwrap_or(shape.periapsis()));
+        scene.segment(other, periapsis, stroke);
+        let km = |m: f64| format!("{} km", format_number(m / 1e3));
+        mark(
+            periapsis,
+            format!("Periapsis\n{}", km(shape.periapsis())),
+            APSIS,
+            Priority::Apsis,
+        );
+        if let Some(apoapsis) = far {
+            mark(
+                other,
+                format!("Apoapsis\n{}", km(apoapsis)),
+                APSIS,
+                Priority::Apsis,
+            );
+        }
+    }
+
+    // Nodes are where the orbit meets the reference plane: ν = −ω and π − ω.
+    if solution.elements.inclination().sin() > 1e-8 {
+        let argp = solution.elements.argument_of_periapsis();
+        let node_at = |nu: f64| {
+            let denominator = 1.0 + shape.eccentricity() * nu.cos();
+            // Open orbits may never reach a node.
+            let reached = shape.normalize_true_anomaly(nu).is_ok();
+            (reached && denominator > 0.0).then_some(p / denominator)
+        };
+        let ascending = node_at(-argp);
+        let descending = node_at(PI - argp);
+        let reach = |r: Option<f64>| r.unwrap_or(shape.periapsis());
+        scene.segment(
+            scaled(frame.node, -reach(descending)),
+            scaled(frame.node, reach(ascending)),
+            Stroke::new(1.0, ANGLE),
+        );
+        if let Some(r) = ascending {
+            let text = lang.pick("ascending node", "nodo ascendente").to_owned();
+            mark(scaled(frame.node, r), text, ANGLE, Priority::Quantity);
+        }
+        if let Some(r) = descending {
+            let text = lang.pick("descending node", "nodo descendente").to_owned();
+            mark(scaled(frame.node, -r), text, ANGLE, Priority::Reference);
+        }
+    }
+}
+
+/// Arcs for `Ω`, `i`, `ω` and `ν`, each in the plane where it is measured.
+pub(super) fn angles(
+    scene: &Scene<'_>,
+    labels: &mut Labels,
+    solution: &Solution,
+    frame: &Orientation,
+    show_labels: bool,
+) {
+    let elements = solution.elements;
+    let (raan, i) = (elements.raan(), elements.inclination());
+    let argp = elements.argument_of_periapsis();
+    let nu = elements.true_anomaly();
+    // 90° ahead of the node, in the orbital plane.
+    let node = frame.node;
+    let normal = frame.normal;
+    let past_node: Vector = [
+        normal[1] * node[2] - normal[2] * node[1],
+        normal[2] * node[0] - normal[0] * node[2],
+        normal[0] * node[1] - normal[1] * node[0],
+    ];
+    // Horizontal direction towards which the normal leans.
+    let lean = turned(X, Y, raan - FRAC_PI_2);
+
+    // Arcs go just outside the body, where they can be read; each has its own
+    // distance so that arcs in the same plane stay apart.
+    let clear =
+        |pixels: f64, margin: f64| (pixels * scene.point).max(scene.body + margin * scene.point);
+    let mut arc = |a: Vector, b: Vector, sweep: f64, radius: f64, name: &str, colour| {
+        if sweep.abs() < 1e-6 {
+            return;
+        }
+        let world = |t| scaled(turned(a, b, t), radius);
+        scene.curve(world, 0.0, sweep, Stroke::new(1.5, colour), false);
+        let end = scene.at(world(sweep));
+        let before = scene.at(world(sweep * 0.9));
+        arrow_head(scene.painter, end, end - before, 7.0, colour);
+        if show_labels {
+            let at = scene.at(world(sweep / 2.0));
+            labels.add(Priority::Quantity, at, scene.outward(at, 9.0), name, colour);
+        }
+    };
+    arc(X, Y, raan, clear(58.0, 16.0), "Ω", ANGLE);
+    arc(node, past_node, argp, clear(74.0, 30.0), "ω", ANGLE);
+    arc(Z, lean, i, clear(66.0, 24.0), "i", ANGLE);
+    let sweep = if solution.shape().eccentricity() < 1.0 {
+        nu.rem_euclid(TAU)
+    } else {
+        nu
+    };
+    arc(
+        frame.periapsis,
+        frame.ahead,
+        sweep,
+        clear(40.0, 9.0),
+        "ν",
+        TEXT,
+    );
+
+    // The orbit normal, which `i` tilts away from Z.
+    let tip = scaled(normal, clear(95.0, 52.0));
+    scene.arrow(ORIGIN, tip, Stroke::new(1.5, ANGLE));
+    if show_labels {
+        let at = scene.at(tip);
+        labels.add(Priority::Quantity, at, scene.outward(at, 9.0), "h", ANGLE);
+    }
+}
+
+pub(super) fn spacecraft(
+    scene: &Scene<'_>,
+    labels: &mut Labels,
+    lang: Lang,
+    solution: &Solution,
+    frame: &Orientation,
+    layers: Layers,
+) {
+    let shape = solution.shape();
+    let nu = solution.elements.true_anomaly();
+    let u = spacecraft_parameter(shape, nu);
+    let world = frame.to_reference(shape.point_at_parameter(u));
+    let at = scene.at(world);
+
+    if layers.radius_vector {
+        scene.segment(ORIGIN, world, Stroke::new(1.5, SPACECRAFT));
+    }
+    if layers.velocity
+        && let Ok(v) = orbital_velocity::velocity_perifocal(solution.mu, shape, nu)
+    {
+        // Same fixed length in space, so it foreshortens with the view.
+        let direction = frame.to_reference(v);
+        let length = 60.0 * scene.point / v[0].hypot(v[1]);
+        let tip: Vector = std::array::from_fn(|i| world[i] + direction[i] * length);
+        scene.arrow(world, tip, Stroke::new(2.0, VELOCITY));
+        if layers.labels {
+            let text = format!("v = {} km/s", format_number(solution.speed / 1e3));
+            let end = scene.at(tip);
+            let offset = (end - at).normalized() * 12.0;
+            labels.add(Priority::Quantity, end, offset, text, VELOCITY);
+        }
+    }
+
+    let colour = if scene.camera.hidden_by_ball(world, scene.body) {
+        SPACECRAFT.gamma_multiply(0.45)
+    } else {
+        SPACECRAFT
+    };
+    scene.painter.circle_filled(at, 6.0, colour);
+    if layers.labels {
+        let name = lang.pick("Spacecraft", "Nave");
+        labels.add(
+            Priority::Spacecraft,
+            at,
+            scene.outward(at, 14.0),
+            name,
+            SPACECRAFT,
+        );
+    }
+}

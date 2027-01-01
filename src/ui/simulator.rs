@@ -1,17 +1,20 @@
 //! Main workspace: controls, orbit view and current results.
 
 use eframe::egui;
+use orbitcalc::models::Example;
 
+use super::files::Files;
 use super::widgets;
 use crate::app::OrbitState;
 use crate::visualization::View;
 
-pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View) {
+pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &mut Files) {
     egui::Panel::left("controls")
         .default_size(340.0)
         .show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.add_space(6.0);
+                orbit_sources(ui, state, view, files);
                 widgets::body_selector(ui, state);
                 ui.separator();
                 ui.strong(state.lang.pick("Orbital elements", "Elementos orbitales"));
@@ -52,4 +55,32 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View) {
                 });
         });
     egui::CentralPanel::default().show(ui, |ui| view.show(ui, state.lang, &state.solved));
+}
+
+/// Example orbits and orbit files.
+fn orbit_sources(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &mut Files) {
+    let lang = state.lang;
+    ui.horizontal(|ui| {
+        egui::ComboBox::from_id_salt("examples")
+            .selected_text(lang.pick("Examples", "Ejemplos"))
+            .show_ui(ui, |ui| {
+                for example in Example::ALL {
+                    if ui
+                        .selectable_label(false, lang.term(example.name()))
+                        .clicked()
+                    {
+                        state.input = example.input();
+                        state.playback = None;
+                        view.fit();
+                    }
+                }
+            });
+        if ui
+            .button(lang.pick("Orbit file…", "Archivo de órbita…"))
+            .clicked()
+        {
+            files.open = true;
+        }
+    });
+    ui.separator();
 }

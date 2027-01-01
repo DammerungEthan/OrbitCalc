@@ -33,6 +33,17 @@ Si un valor no es válido, aparece un mensaje rojo bajo el campo y no se dibuja
 ninguna órbita hasta corregirlo. *Restablecer parámetros* vuelve al ejemplo
 inicial.
 
+### Lo que se guarda y los archivos de órbita
+
+Al volver a abrir se recuperan la última órbita válida, la vista 2D o 3D, su
+dirección y sus capas, la velocidad de animación y el idioma. El zoom y el
+desplazamiento no.
+
+Arriba en el simulador, *Ejemplos* carga una órbita conocida y
+*Archivo de órbita…* exporta la órbita a un archivo JSON o la importa. Escribe
+la ruta completa; `~/` es tu carpeta personal. Nunca se sobrescribe un archivo
+que no sea una órbita.
+
 ## 3. Los seis elementos orbitales
 
 | Elemento | Qué controla | Cómo leerlo |

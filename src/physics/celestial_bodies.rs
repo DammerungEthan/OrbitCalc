@@ -17,7 +17,7 @@ const NSSDC_SUN: &str = "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact
 const NSSDC_MOON: &str = "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html";
 
 /// Identifier of a predefined body.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum BodyId {
     Sun,
     Mercury,

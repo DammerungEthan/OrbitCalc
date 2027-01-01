@@ -1,0 +1,74 @@
+//! Draws the orbit in the reference frame, showing what `i`, `Ω` and `ω` do.
+
+mod environment;
+mod orbit;
+mod scene;
+
+use eframe::egui::{Align2, Color32, FontId, Painter, Rect, Vec2};
+use orbitcalc::i18n::Lang;
+use orbitcalc::models::Solution;
+
+use super::annotations::{Labels, scale_bar};
+use super::camera3d::Camera3;
+use super::orbit_renderer::{Layers, TEXT};
+use environment::{axes, central_body, reference_plane};
+use orbit::{angles, orbit, orbit_references, spacecraft};
+use scene::Scene;
+
+/// Radius of the sphere around the focus that a fitted view must contain.
+pub fn framing_radius(solution: &Solution) -> f64 {
+    let shape = solution.shape();
+    let orbit = shape
+        .apoapsis()
+        .unwrap_or_else(|| (5.0 * shape.periapsis()).max(1.3 * solution.radius));
+    orbit.max(solution.body_radius.unwrap_or(0.0))
+}
+
+pub fn draw(
+    painter: &Painter,
+    canvas: Rect,
+    camera: Camera3,
+    lang: Lang,
+    solution: &Solution,
+    layers: Layers,
+) {
+    let scene = Scene {
+        painter,
+        canvas,
+        camera,
+        body: solution.body_radius.unwrap_or(0.0),
+        point: 1.0 / camera.scale(),
+    };
+    let mut labels = Labels::default();
+    let caption = painter.text(
+        canvas.left_top() + Vec2::new(10.0, 8.0),
+        Align2::LEFT_TOP,
+        lang.pick(
+            "Reference frame: drag to rotate, right-drag to move",
+            "Sistema de referencia: arrastra para girar, clic derecho para mover",
+        ),
+        FontId::proportional(12.0),
+        Color32::from_gray(140),
+    );
+    labels.reserve(caption);
+
+    let frame = solution.elements.orientation();
+    let size = framing_radius(solution) * 1.1;
+    if layers.plane {
+        reference_plane(&scene, &mut labels, lang, layers, size);
+    }
+    central_body(&scene, &mut labels, lang, solution, layers.labels);
+    if layers.plane {
+        axes(&scene, &mut labels, layers, size);
+    }
+    orbit(&scene, solution, &frame);
+    if layers.reference {
+        orbit_references(&scene, &mut labels, lang, solution, &frame, layers.labels);
+    }
+    if layers.angles {
+        angles(&scene, &mut labels, solution, &frame, layers.labels);
+    }
+    spacecraft(&scene, &mut labels, lang, solution, &frame, layers);
+    scale_bar(painter, &mut labels, canvas, camera.scale(), TEXT);
+    labels.draw(painter);
+}

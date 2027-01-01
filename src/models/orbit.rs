@@ -1,5 +1,7 @@
 //! User input for one orbit and everything derived from it.
 
+use serde::{Deserialize, Serialize};
+
 use crate::i18n::Lang;
 use crate::physics::anomalies::{
     eccentric_from_true, hyperbolic_from_true, mean_from_eccentric, mean_from_hyperbolic,
@@ -15,7 +17,8 @@ const KM: f64 = 1_000.0;
 const KM3: f64 = 1e9;
 
 /// Where the gravitational parameter comes from.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum CentralChoice {
     Body(BodyId),
     /// km³/s².
@@ -57,7 +60,8 @@ impl CentralChoice {
 }
 
 /// Which length defines the size of the orbit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SizeKind {
     SemiMajorAxis,
     Periapsis,
@@ -197,7 +201,8 @@ fn require_finite(field: Field, value: f64) -> Result<f64, InputError> {
 }
 
 /// Values as the user edits them: km, degrees, kg.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OrbitInput {
     pub central: CentralChoice,
     pub size_kind: SizeKind,

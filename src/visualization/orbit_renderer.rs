@@ -23,7 +23,8 @@ pub const TEXT: Color32 = Color32::from_gray(200);
 /// Smallest drawn radius of the central body, points.
 const MIN_BODY_RADIUS: f64 = 4.0;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct Layers {
     pub reference: bool,
     pub labels: bool,

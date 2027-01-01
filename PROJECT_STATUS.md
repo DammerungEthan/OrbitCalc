@@ -28,9 +28,16 @@ testing on Windows and Wayland.
 - Predictions page (`models/prediction.rs`, `ui/predictions.rs`): future state,
   events up to any impact, altitude crossings, CSV table.
 
+- Phase A of the plan in `AGENTS.md`: the orbit, view, speed and language are
+  remembered; orbit files (`models/saved.rs`); example orbits
+  (`models/examples.rs`); `widgets` and `renderer3d` split into modules; Linux
+  AppImage script; CI cache and interface smoke test (`scripts/smoke.sh`).
+
 ## Pending
 
 - Open the application on Windows and on a Wayland session.
+- Push and check in CI that the smoke test passes and the cache shortens the run.
+- Publish the 0.2.0 release with binaries and SHA-256 sums.
 
 ## Known bugs
 
@@ -59,9 +66,9 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-53 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+58 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Try the 3D view on a real desktop and on Windows, then decide whether to release.
+Close Phase A (the pending items above) before starting Phase B.

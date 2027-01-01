@@ -1,4 +1,4 @@
-//! Interactive 2D view of the orbital plane.
+//! Interactive 2D and 3D views of the orbit.
 
 mod annotations;
 mod camera;
@@ -10,6 +10,7 @@ mod renderer3d;
 use eframe::egui::{self, Color32, FontId, Sense, Vec2};
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::{InputError, Solution};
+use serde::{Deserialize, Serialize};
 
 use camera::Camera;
 use camera3d::{Camera3, Preset};
@@ -27,7 +28,43 @@ pub struct View {
     layers: Layers,
 }
 
+/// The choices of a [`View`] that are remembered between sessions.
+#[derive(Serialize, Deserialize)]
+#[serde(default)]
+pub struct ViewSettings {
+    three_d: bool,
+    /// Viewing direction of the 3D view: azimuth and elevation, radians.
+    direction: [f64; 2],
+    layers: Layers,
+}
+
+impl Default for ViewSettings {
+    fn default() -> Self {
+        View::default().settings()
+    }
+}
+
 impl View {
+    pub fn settings(&self) -> ViewSettings {
+        ViewSettings {
+            three_d: self.three_d,
+            direction: self.camera3.direction(),
+            layers: self.layers,
+        }
+    }
+
+    pub fn apply(&mut self, settings: ViewSettings) {
+        self.three_d = settings.three_d;
+        self.camera3.set_direction(settings.direction);
+        self.layers = settings.layers;
+    }
+
+    /// Fits both views to the orbit again, keeping the viewing direction.
+    pub fn fit(&mut self) {
+        self.camera.auto_fit = true;
+        self.camera3.fit();
+    }
+
     pub fn show(&mut self, ui: &mut egui::Ui, lang: Lang, solved: &Result<Solution, InputError>) {
         let mut button_zoom = 1.0;
         ui.horizontal_wrapped(|ui| {

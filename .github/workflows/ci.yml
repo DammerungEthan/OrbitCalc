@@ -17,10 +17,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup update stable && rustup component add clippy rustfmt
+      # Keyed by compiler version too: a new one cannot reuse the old output.
+      - id: rust
+        shell: bash
+        run: echo "version=$(rustc -V | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-${{ steps.rust.outputs.version }}-
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - run: cargo build --release
+      - name: Check that the interface draws
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb scrot libgl1-mesa-dri libxkbcommon-x11-0
+          scripts/smoke.sh
       - uses: actions/upload-artifact@v7
         with:
           name: orbitcalc-${{ runner.os }}
