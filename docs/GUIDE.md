@@ -87,6 +87,18 @@ so you can compare two orbits by changing a value.
 The boxes above hide reference lines, labels, radius vector or velocity. Labels
 with no free space hide themselves.
 
+### Hodograph and effective potential
+
+Tick them under *Also show*; both follow the spacecraft.
+
+- **Hodograph:** the velocity vector drawn from a fixed origin. Its tip always
+  lies on a circle of radius `μ/h` centred `eμ/h` from the origin. The origin is
+  inside the circle for an ellipse, on it for a parabola and outside for a
+  hyperbola, which only uses the highlighted arc.
+- **Effective potential:** the curve `h²/2r² − μ/r` and the energy line `ε`. The
+  radius can only be where the curve is below the line, so the two meet at
+  periapsis and apoapsis. The vertical gap is the radial kinetic energy.
+
 ## 5. The 3D view
 
 Switch it on with **2D / 3D** above the picture. It shows the orbit in the

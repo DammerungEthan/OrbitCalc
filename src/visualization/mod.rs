@@ -6,6 +6,7 @@ mod camera3d;
 mod curve;
 mod orbit_renderer;
 mod renderer3d;
+mod spaces;
 
 use eframe::egui::{self, Color32, FontId, Sense, Vec2};
 use orbitcalc::i18n::Lang;
@@ -26,6 +27,15 @@ pub struct View {
     camera3: Camera3,
     camera: Camera,
     layers: Layers,
+    spaces: Spaces,
+}
+
+/// The extra representations shown under the orbit; hidden at first.
+#[derive(Debug, Default, Clone, Copy, Serialize, Deserialize)]
+#[serde(default)]
+struct Spaces {
+    velocity: bool,
+    energy: bool,
 }
 
 /// The choices of a [`View`] that are remembered between sessions.
@@ -36,6 +46,7 @@ pub struct ViewSettings {
     /// Viewing direction of the 3D view: azimuth and elevation, radians.
     direction: [f64; 2],
     layers: Layers,
+    spaces: Spaces,
 }
 
 impl Default for ViewSettings {
@@ -50,6 +61,7 @@ impl View {
             three_d: self.three_d,
             direction: self.camera3.direction(),
             layers: self.layers,
+            spaces: self.spaces,
         }
     }
 
@@ -57,6 +69,7 @@ impl View {
         self.three_d = settings.three_d;
         self.camera3.set_direction(settings.direction);
         self.layers = settings.layers;
+        self.spaces = settings.spaces;
     }
 
     /// Fits both views to the orbit again, keeping the viewing direction.
@@ -117,11 +130,27 @@ impl View {
                 ui.checkbox(&mut layers.angles, lang.pick("Angles", "Ángulos"));
             }
         });
+        ui.horizontal_wrapped(|ui| {
+            ui.label(lang.pick("Also show", "Ver además"));
+            ui.checkbox(
+                &mut self.spaces.velocity,
+                lang.pick("Hodograph", "Hodógrafo"),
+            );
+            ui.checkbox(&mut self.spaces.energy, lang.pick("Potential", "Potencial"));
+        });
         if self.three_d {
             self.preset_buttons(ui, lang, solved.as_ref().ok());
         }
 
-        let size = ui.available_size().max(Vec2::splat(50.0));
+        let mut size = ui.available_size().max(Vec2::splat(50.0));
+        let Spaces { velocity, energy } = self.spaces;
+        // Room kept under the orbit for the other representations.
+        let below = if (velocity || energy) && solved.is_ok() {
+            (size.y * 0.4).clamp(180.0, 320.0)
+        } else {
+            0.0
+        };
+        size.y = (size.y - below - ui.spacing().item_spacing.y).max(50.0);
         let (response, painter) = ui.allocate_painter(size, Sense::click_and_drag());
         let canvas = response.rect;
         painter.rect_filled(canvas, 4.0, Color32::from_rgb(12, 14, 20));
@@ -180,6 +209,9 @@ impl View {
             }
             orbit_renderer::draw(&painter, canvas, self.camera, lang, solution, self.layers);
         }
+        if below > 0.0 {
+            show_spaces(ui, lang, solution, self.spaces, below);
+        }
     }
 
     fn reset(&mut self) {
@@ -213,4 +245,26 @@ impl View {
             }
         });
     }
+}
+
+/// The chosen representations, side by side.
+fn show_spaces(ui: &mut egui::Ui, lang: Lang, solution: &Solution, spaces: Spaces, height: f32) {
+    type Draw = fn(&egui::Painter, Lang, &Solution);
+    let chosen: Vec<Draw> = [
+        (spaces.velocity, spaces::draw_hodograph as Draw),
+        (spaces.energy, spaces::draw_potential as Draw),
+    ]
+    .into_iter()
+    .filter_map(|(shown, draw)| shown.then_some(draw))
+    .collect();
+    let gap = ui.spacing().item_spacing.x;
+    let count = chosen.len() as f32;
+    let width = (ui.available_width() - gap * (count - 1.0)) / count;
+    ui.horizontal(|ui| {
+        for draw in chosen {
+            let (response, painter) = ui.allocate_painter(Vec2::new(width, height), Sense::hover());
+            painter.rect_filled(response.rect, 4.0, Color32::from_rgb(12, 14, 20));
+            draw(&painter, lang, solution);
+        }
+    });
 }

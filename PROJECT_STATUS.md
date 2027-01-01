@@ -37,6 +37,10 @@ testing on Windows and Wayland.
 - Release 0.2.0 published with Linux and Windows binaries and SHA-256 sums,
   before the hands-on testing below.
 
+- Phase B, started while Phase A still lacks the hands-on tests: hodograph and
+  effective potential (`physics/representations.rs`,
+  `visualization/spaces.rs`). Not in release 0.2.0.
+
 ## Pending
 
 - Open the application on Windows and on a Wayland session.
@@ -68,9 +72,9 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-58 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+62 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Close Phase A (the pending items above) before starting Phase B.
+Try release 0.2.0 on Windows and Wayland; then equal-area sectors.

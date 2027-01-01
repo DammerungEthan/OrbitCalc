@@ -89,6 +89,19 @@ escala queda fija, y así puedes comparar dos órbitas cambiando un valor.
 Las casillas superiores ocultan líneas de referencia, etiquetas, radio vector o
 velocidad. Si no hay sitio, algunas etiquetas se ocultan solas.
 
+### Hodógrafo y potencial efectivo
+
+Márcalos en *Ver además*; los dos siguen a la nave.
+
+- **Hodógrafo:** el vector velocidad dibujado desde un origen fijo. Su punta
+  siempre está en una circunferencia de radio `μ/h` con centro a `eμ/h` del
+  origen. El origen queda dentro en una elipse, encima en una parábola y fuera
+  en una hipérbola, que solo recorre el arco resaltado.
+- **Potencial efectivo:** la curva `h²/2r² − μ/r` y la recta de energía `ε`. El
+  radio solo puede estar donde la curva queda bajo la recta, así que se cortan
+  en el periapsis y el apoapsis. La distancia vertical es la energía cinética
+  radial.
+
 ## 5. La vista 3D
 
 Se activa con **2D / 3D**, encima del dibujo. Muestra la órbita en el

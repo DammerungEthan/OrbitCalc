@@ -29,6 +29,7 @@ pub mod orbital_geometry;
 pub mod orbital_period;
 pub mod orbital_velocity;
 pub mod orientation;
+pub mod representations;
 
 pub use celestial_bodies::{BodyId, CelestialBody};
 pub use error::OrbitError;
