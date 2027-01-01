@@ -4,6 +4,7 @@ use eframe::egui;
 use orbitcalc::models::{InputError, OrbitInput, Solution};
 
 use crate::ui::{self, Page};
+use crate::visualization::View;
 
 /// The edited input and its cached solution, shared by all pages.
 pub struct OrbitState {
@@ -42,6 +43,7 @@ impl OrbitState {
 pub struct OrbitApp {
     page: Page,
     state: OrbitState,
+    view: View,
 }
 
 impl OrbitApp {
@@ -53,6 +55,7 @@ impl OrbitApp {
         Self {
             page: Page::Simulator,
             state: OrbitState::new(),
+            view: View::default(),
         }
     }
 }
@@ -62,7 +65,7 @@ impl eframe::App for OrbitApp {
         ui::navigation::show(ui, &mut self.page);
         self.state.refresh();
         match self.page {
-            Page::Simulator => ui::simulator::show(ui, &mut self.state),
+            Page::Simulator => ui::simulator::show(ui, &mut self.state, &mut self.view),
             Page::Parameters => ui::parameters::show(ui, &mut self.state),
             Page::Calculations => ui::calculations::show(ui, &self.state),
             Page::ReferenceData => ui::reference_data::show(ui),

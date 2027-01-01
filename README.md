@@ -3,12 +3,14 @@
 An orbital mechanics calculator and visualizer for Keplerian orbits, written in
 Rust, for students, educators and space science enthusiasts.
 
-> **Status:** early development. The calculation library is implemented and
-> tested. There is **no graphical application yet**; see [Roadmap](#roadmap).
+> **Status:** version 0.1 in development. Calculations, desktop interface and 2D
+> visualization work on Linux; see [Roadmap](#roadmap).
 
 ## Screenshots
 
-None yet: the interface has not been built.
+![Elliptic orbit around Earth](docs/simulator.png)
+
+![Hyperbolic trajectory with its asymptotes](docs/hyperbola.png)
 
 ## Features
 
@@ -20,11 +22,19 @@ None yet: the interface has not been built.
 - True, eccentric, hyperbolic and mean anomaly conversions.
 - Sun, Moon and the eight planets, plus custom `μ` or central-body mass.
 - Input validation with descriptive errors and detection of singular elements.
+- Warning when a trajectory would hit the central body.
+- 2D view of the orbital plane, drawn to scale: focus, geometric centre,
+  apsides, axes, asymptotes, radius and velocity vectors, direction of motion.
+- Zoom, pan, view reset, and toggles for reference lines, labels and vectors.
+- Calculation pages showing each formula, the values used and the result.
 
 ## Installation
 
 Requires a recent stable Rust toolchain with the 2024 edition (developed with
 Rust 1.101). Install it with [rustup](https://rustup.rs/).
+
+On Linux, running the application needs an X11 or Wayland session with OpenGL.
+No dedicated GPU is required.
 
 ## Build instructions
 
@@ -33,11 +43,26 @@ cargo build --release
 cargo test
 ```
 
-Tested on Linux. Windows has not been tested yet.
+CI builds and tests on Linux and Windows.
 
 ## Usage
 
-OrbitCalc is currently a library. Inputs and outputs are SI; angles are radians.
+```sh
+cargo run --release
+```
+
+- **Orbit Simulator:** choose the central body, edit the elements and move the
+  spacecraft with the true anomaly slider.
+- **View:** drag to pan, scroll to zoom, double-click or *Reset view* to fit.
+  The view follows the orbit automatically until you pan or zoom; after that the
+  scale stays fixed, so you can compare orbits.
+- **Orbital Parameters:** the same inputs with explanations, plus spacecraft mass.
+- **Calculations:** open *Values used* under a formula to inspect its inputs.
+- **Reference Data:** body properties, with links to their sources.
+
+Inputs use km, degrees and kg, with `.` as the decimal separator.
+
+The `orbitcalc` crate can also be used as a library (SI units, radians):
 
 ```rust
 use orbitcalc::physics::{BodyId, OrbitShape, orbital_period};
@@ -95,13 +120,16 @@ Unperturbed two-body Keplerian conics.
 - `0 < |e − 1| < 1e-8` is rejected; use `e = 1` exactly.
 - Rectilinear (zero angular momentum) trajectories are not supported.
 - Double precision only.
+- The view is the orbital plane only: `i`, `Ω` and `ω` are not drawn.
 
 ## Roadmap
 
 1. ~~Mathematical foundation~~
-2. Desktop interface (`eframe`/`egui`)
-3. Interactive 2D orbit visualization
-4. Integration, refinement and Windows testing
+2. ~~Desktop interface~~
+3. ~~Interactive 2D orbit visualization~~
+4. Refinement and hands-on testing on Windows
+
+Possible later additions: 3D reference frame, animation over time.
 
 ## License
 

@@ -157,3 +157,20 @@ fn near_parabolic_times_approach_the_parabola() {
     assert_relative_eq!(at(1.0 - 2e-8), at(1.0), max_relative = 1e-6);
     assert_relative_eq!(at(1.0 + 2e-8), at(1.0), max_relative = 1e-6);
 }
+
+#[test]
+fn curve_parameter_points_satisfy_the_orbit_equation() {
+    for e in [0.0, 0.5, 0.99, 1.0, 1.5, 8.0] {
+        let shape = OrbitShape::from_periapsis(7e6, e).unwrap();
+        for u in [-2.0, -0.3, 0.0, 0.7, 3.0] {
+            let [x, y] = shape.point_at_parameter(u);
+            // Focus-directrix form of the orbit equation: r = p − e·x.
+            let r = x.hypot(y);
+            assert_relative_eq!(r, shape.semi_latus_rectum() - e * x, max_relative = 1e-9);
+        }
+        if e >= 1.0 {
+            let [x, y] = shape.point_at_parameter(shape.parameter_at_radius(5e7));
+            assert_relative_eq!(x.hypot(y), 5e7, max_relative = 1e-9);
+        }
+    }
+}

@@ -3,6 +3,7 @@
 
 mod app;
 mod ui;
+mod visualization;
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {

@@ -1,0 +1,370 @@
+//! Draws one solved orbit in its own plane (perifocal frame): the focus with the
+//! central body is the origin and periapsis points right.
+
+use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, Vec2};
+use orbitcalc::models::Solution;
+use orbitcalc::physics::anomalies::{eccentric_from_true, hyperbolic_from_true};
+use orbitcalc::physics::{ConicKind, OrbitShape, orbital_velocity};
+
+use super::annotations::{arrow_head, cross, diamond, label, scale_bar};
+use super::camera::{Bounds, Camera};
+use super::curve::trace;
+use crate::ui::widgets::format_number;
+
+const ORBIT: Color32 = Color32::from_rgb(90, 180, 255);
+const BODY: Color32 = Color32::from_rgb(70, 105, 160);
+const SPACECRAFT: Color32 = Color32::from_rgb(255, 190, 60);
+const APSIS: Color32 = Color32::from_rgb(120, 220, 160);
+const VELOCITY: Color32 = Color32::from_rgb(240, 110, 110);
+const REFERENCE: Color32 = Color32::from_gray(160);
+const TEXT: Color32 = Color32::from_gray(200);
+
+/// Smallest drawn radius of the central body, points.
+const MIN_BODY_RADIUS: f64 = 4.0;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Layers {
+    pub reference: bool,
+    pub labels: bool,
+    pub radius_vector: bool,
+    pub velocity: bool,
+}
+
+impl Default for Layers {
+    fn default() -> Self {
+        Self {
+            reference: true,
+            labels: true,
+            radius_vector: true,
+            velocity: true,
+        }
+    }
+}
+
+/// Curve parameter of the spacecraft.
+fn spacecraft_parameter(shape: OrbitShape, nu: f64) -> f64 {
+    let e = shape.eccentricity();
+    if e < 1.0 {
+        eccentric_from_true(nu, e)
+    } else if e == 1.0 {
+        (nu / 2.0).tan()
+    } else {
+        hyperbolic_from_true(nu, e)
+    }
+}
+
+/// What a fitted view must contain.
+pub fn bounds(solution: &Solution) -> Bounds {
+    let shape = solution.shape();
+    let mut bounds = Bounds::around([0.0, 0.0]);
+    if shape.eccentricity() < 1.0 {
+        // The ends of both axes.
+        let quarter = std::f64::consts::FRAC_PI_2;
+        for u in [0.0, quarter, 2.0 * quarter, 3.0 * quarter] {
+            bounds.include(shape.point_at_parameter(u));
+        }
+    } else {
+        // Open orbits are framed around periapsis and the spacecraft.
+        let reach = (5.0 * shape.periapsis()).max(1.3 * solution.radius);
+        let u = shape.parameter_at_radius(reach);
+        for u in [-u, 0.0, u] {
+            bounds.include(shape.point_at_parameter(u));
+        }
+    }
+    if let Some(radius) = solution.body_radius {
+        bounds.include([-radius, -radius]);
+        bounds.include([radius, radius]);
+    }
+    bounds
+}
+
+struct Scene<'a> {
+    painter: &'a Painter,
+    canvas: Rect,
+    camera: Camera,
+    shape: OrbitShape,
+    /// Distance from the focus beyond which nothing is on screen.
+    reach: f64,
+}
+
+impl Scene<'_> {
+    fn at(&self, world: [f64; 2]) -> Pos2 {
+        self.camera.to_screen(world, self.canvas)
+    }
+
+    fn line(&self, from: [f64; 2], to: [f64; 2]) {
+        self.painter.extend(Shape::dashed_line(
+            &[self.at(from), self.at(to)],
+            Stroke::new(1.0, REFERENCE),
+            6.0,
+            4.0,
+        ));
+    }
+}
+
+pub fn draw(painter: &Painter, canvas: Rect, camera: Camera, solution: &Solution, layers: Layers) {
+    let far = [
+        canvas.left_top(),
+        canvas.right_top(),
+        canvas.left_bottom(),
+        canvas.right_bottom(),
+    ]
+    .into_iter()
+    .map(|corner| {
+        let [x, y] = camera.to_world(corner, canvas);
+        x.hypot(y)
+    })
+    .fold(0.0, f64::max);
+    let scene = Scene {
+        painter,
+        canvas,
+        camera,
+        shape: solution.shape(),
+        reach: far.max(solution.radius) * 1.1,
+    };
+
+    // The body goes first: drawn to scale it would hide the reference lines.
+    central_body(&scene, solution, layers.labels);
+    if layers.reference {
+        reference_lines(&scene, layers.labels);
+    }
+    orbit_curve(&scene, solution);
+    apsides(&scene, layers.labels);
+    spacecraft(&scene, solution, layers);
+    scale_bar(painter, canvas, camera.scale(), TEXT);
+}
+
+fn central_body(scene: &Scene<'_>, solution: &Solution, labels: bool) {
+    let focus = scene.at([0.0, 0.0]);
+    let true_radius = solution.body_radius.unwrap_or(0.0) * scene.camera.scale();
+    let enlarged = true_radius < MIN_BODY_RADIUS;
+    if enlarged {
+        scene
+            .painter
+            .circle_filled(focus, MIN_BODY_RADIUS as f32, BODY);
+    } else if let Some(radius) = solution.body_radius {
+        // A circle of the body's radius, sampled like any other conic so that
+        // it stays round at high zoom.
+        if let Ok(circle) = OrbitShape::from_periapsis(radius, 0.0) {
+            let pi = std::f64::consts::PI;
+            let mut points = trace(circle, -pi, pi, scene.camera, scene.canvas);
+            points.pop();
+            scene
+                .painter
+                .add(Shape::convex_polygon(points, BODY, Stroke::NONE));
+        }
+    }
+    cross(scene.painter, focus, 3.0, Color32::WHITE);
+    if labels {
+        let mut text = format!("{} (focus)", solution.body_name);
+        if solution.body_radius.is_none() {
+            text.push_str(", size unknown");
+        } else if enlarged {
+            text.push_str(", marker not to scale");
+        }
+        label(scene.painter, focus, Vec2::new(0.0, 12.0), &text, TEXT);
+    }
+}
+
+fn orbit_curve(scene: &Scene<'_>, solution: &Solution) {
+    let shape = scene.shape;
+    let u = shape.parameter_at_radius(scene.reach);
+    let points = trace(shape, -u, u, scene.camera, scene.canvas);
+    scene
+        .painter
+        .add(Shape::line(points, Stroke::new(2.0, ORBIT)));
+
+    // Arrow heads showing the direction of motion.
+    let places = if shape.eccentricity() < 1.0 {
+        [1.1, 2.6, -1.9]
+    } else {
+        let near = shape.parameter_at_radius(2.5 * shape.periapsis());
+        [-near, 0.5 * near, near]
+    };
+    let nu = solution.elements.true_anomaly();
+    let craft = scene.at(shape.point_at_parameter(spacecraft_parameter(shape, nu)));
+    for u in places {
+        let here = scene.at(shape.point_at_parameter(u));
+        // An arrow head here would be confused with the spacecraft.
+        if here.distance(craft) < 30.0 {
+            continue;
+        }
+        let ahead = scene.at(shape.point_at_parameter(u + 1e-4));
+        arrow_head(scene.painter, here, ahead - here, 11.0, ORBIT);
+    }
+}
+
+fn reference_lines(scene: &Scene<'_>, labels: bool) {
+    let shape = scene.shape;
+    let e = shape.eccentricity();
+    let periapsis = [shape.periapsis(), 0.0];
+
+    // Line of apsides (major axis).
+    match shape.apoapsis() {
+        Some(apoapsis) => scene.line([-apoapsis, 0.0], periapsis),
+        None => scene.line([-scene.reach, 0.0], periapsis),
+    }
+
+    let (Some(a), Some(b)) = (shape.semi_major_axis(), shape.semi_minor_axis()) else {
+        return;
+    };
+    // Geometric centre, distinct from the focus unless the orbit is circular.
+    let centre = [-a * e, 0.0];
+    let middle = scene.at(centre);
+    cross(scene.painter, middle, 6.0, REFERENCE);
+    if labels {
+        // Keep clear of the periapsis label, on the other side for hyperbolas.
+        let offset = if e < 1.0 {
+            Vec2::new(-6.0, -8.0)
+        } else {
+            Vec2::new(8.0, 10.0)
+        };
+        label(scene.painter, middle, offset, "centre", REFERENCE);
+    }
+
+    if e < 1.0 {
+        scene.line([centre[0], -b], [centre[0], b]);
+        if e > 0.0 {
+            let empty = scene.at([-2.0 * a * e, 0.0]);
+            scene
+                .painter
+                .circle_stroke(empty, 3.0, Stroke::new(1.0, REFERENCE));
+            if labels {
+                label(
+                    scene.painter,
+                    empty,
+                    Vec2::new(0.0, 12.0),
+                    "empty focus",
+                    REFERENCE,
+                );
+            }
+        }
+        // Only when the orbit is large enough on screen to keep them apart.
+        if labels && a * scene.camera.scale() > 150.0 {
+            let along_b = scene.at([centre[0], 0.5 * b]);
+            label(scene.painter, along_b, Vec2::new(6.0, 0.0), "b", TEXT);
+            let along_a = scene.at([centre[0] - 0.65 * a, 0.0]);
+            label(scene.painter, along_a, Vec2::new(0.0, -8.0), "a", TEXT);
+        }
+    } else {
+        // Asymptotes of the hyperbola.
+        let (sin, cos) = (-1.0 / e).acos().sin_cos();
+        let length = 2.0 * (scene.reach + centre[0]);
+        for side in [1.0, -1.0] {
+            let end = [centre[0] + length * cos, side * length * sin];
+            scene.line(centre, end);
+        }
+    }
+}
+
+fn apsides(scene: &Scene<'_>, labels: bool) {
+    let shape = scene.shape;
+    if shape.kind() == ConicKind::Circular {
+        // A circle has no apsides; only mark where ν is measured from.
+        let at = scene.at([shape.periapsis(), 0.0]);
+        diamond(scene.painter, at, 4.0, REFERENCE);
+        if labels {
+            label(scene.painter, at, Vec2::new(10.0, 0.0), "ν = 0", REFERENCE);
+        }
+        return;
+    }
+    let mark = |world: [f64; 2], name: &str, distance: f64, side: f32| {
+        let at = scene.at(world);
+        diamond(scene.painter, at, 5.0, APSIS);
+        if labels {
+            let text = format!("{name}\n{} km", format_number(distance / 1e3));
+            label(
+                scene.painter,
+                at,
+                Vec2::new(10.0 * side, -10.0),
+                &text,
+                APSIS,
+            );
+        }
+    };
+    mark(
+        [shape.periapsis(), 0.0],
+        "Periapsis",
+        shape.periapsis(),
+        1.0,
+    );
+    if let Some(apoapsis) = shape.apoapsis() {
+        mark([-apoapsis, 0.0], "Apoapsis", apoapsis, -1.0);
+    }
+}
+
+fn spacecraft(scene: &Scene<'_>, solution: &Solution, layers: Layers) {
+    let shape = scene.shape;
+    let nu = solution.elements.true_anomaly();
+    let focus = scene.at([0.0, 0.0]);
+    let position = shape.point_at_parameter(spacecraft_parameter(shape, nu));
+    let at = scene.at(position);
+    // Screen direction away from the focus.
+    let outward = (at - focus).normalized();
+
+    if layers.radius_vector {
+        scene
+            .painter
+            .line_segment([focus, at], Stroke::new(1.5, SPACECRAFT));
+        if layers.labels && focus.distance(at) > 90.0 {
+            let half = focus + (at - focus) * 0.5;
+            label(
+                scene.painter,
+                half,
+                outward.rot90() * -10.0,
+                "r",
+                SPACECRAFT,
+            );
+        }
+    }
+
+    if layers.reference {
+        // Arc of the true anomaly, from periapsis to the spacecraft.
+        let sweep = if shape.eccentricity() < 1.0 {
+            nu.rem_euclid(std::f64::consts::TAU)
+        } else {
+            nu
+        };
+        let points: Vec<Pos2> = (0..=48)
+            .map(|i| {
+                let angle = (sweep * f64::from(i) / 48.0) as f32;
+                focus + 32.0 * Vec2::new(angle.cos(), -angle.sin())
+            })
+            .collect();
+        scene
+            .painter
+            .add(Shape::line(points, Stroke::new(1.0, TEXT)));
+        if layers.labels {
+            let half = (sweep / 2.0) as f32;
+            let direction = Vec2::new(half.cos(), -half.sin());
+            label(
+                scene.painter,
+                focus + 32.0 * direction,
+                9.0 * direction,
+                "ν",
+                TEXT,
+            );
+        }
+    }
+
+    if layers.velocity
+        && let Ok([vx, vy]) = orbital_velocity::velocity_perifocal(solution.mu, shape, nu)
+    {
+        // True direction; fixed length, the magnitude is in the label.
+        let direction = Vec2::new(vx as f32, -vy as f32).normalized();
+        let tip = at + direction * 60.0;
+        scene
+            .painter
+            .line_segment([at, tip], Stroke::new(2.0, VELOCITY));
+        arrow_head(scene.painter, tip, direction, 9.0, VELOCITY);
+        if layers.labels {
+            let text = format!("v = {} km/s", format_number(solution.speed / 1e3));
+            label(scene.painter, tip, direction * 12.0, &text, VELOCITY);
+        }
+    }
+
+    scene.painter.circle_filled(at, 6.0, SPACECRAFT);
+    if layers.labels {
+        label(scene.painter, at, outward * 14.0, "Spacecraft", SPACECRAFT);
+    }
+}
