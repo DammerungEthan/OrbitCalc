@@ -1,0 +1,27 @@
+name: Bug / Fallo
+description: Something does not work / Algo no funciona
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: What happened / Qué pasó
+      description: What you expected and what you saw. A screenshot helps. / Qué esperabas y qué viste. Una captura ayuda.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: System and version / Sistema y versión
+      placeholder: Windows 11, OrbitCalc 0.3.0
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Orbit file / Archivo de órbita
+      description: Export it from "Orbit file…" / Expórtalo desde «Archivo de órbita…»
+      render: json
+  - type: input
+    attributes:
+      label: AI use / Uso de IA
+      description: Name the tool and what it did, or write "No AI used". / Nombra la herramienta y qué hizo, o escribe «No se usó IA».
+    validations:
+      required: true

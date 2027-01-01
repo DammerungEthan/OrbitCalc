@@ -1,0 +1,14 @@
+name: Idea or question / Idea o pregunta
+description: Propose an improvement or ask something / Propón una mejora o pregunta algo
+body:
+  - type: textarea
+    attributes:
+      label: Your idea or question / Tu idea o pregunta
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: AI use / Uso de IA
+      description: Name the tool and what it did, or write "No AI used". / Nombra la herramienta y qué hizo, o escribe «No se usó IA».
+    validations:
+      required: true
