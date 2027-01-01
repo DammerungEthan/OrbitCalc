@@ -23,6 +23,11 @@ la nave y a qué velocidad se mueve.
 2. Elige cómo dar el tamaño: **semieje mayor** o **periapsis**.
 3. Escribe los elementos. Los decimales van con punto: `0.5`, no `0,5`.
 4. Mueve el control de **ν** para desplazar la nave.
+5. Pulsa **Reproducir** para verla moverse como lo haría en realidad: rápida cerca
+   del periapsis y lenta cerca del apoapsis. El control de al lado indica cuántos
+   segundos de órbita pasan por cada segundo real (`×1000` por defecto). En
+   parábolas e hipérbolas se detiene al alejarse; vuelve a pulsar para repetir el
+   paso. La animación se pausa si cambias de pestaña.
 
 Si un valor no es válido, aparece un mensaje rojo bajo el campo y no se dibuja
 ninguna órbita hasta corregirlo. *Restablecer parámetros* vuelve al ejemplo

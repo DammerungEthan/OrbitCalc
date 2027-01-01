@@ -30,6 +30,7 @@ use the application and read what it shows.
   apsides, axes, asymptotes, radius and velocity vectors, direction of motion.
 - Zoom, pan, view reset, and toggles for reference lines, labels and vectors.
 - Calculation pages showing each formula, the values used and the result.
+- Animation of the spacecraft in orbital time, at an adjustable speed.
 - English and Spanish interface, chosen in *Settings* and remembered.
 
 ## Installation
@@ -60,7 +61,8 @@ cargo run --release
 ```
 
 - **Orbit Simulator:** choose the central body, edit the elements and move the
-  spacecraft with the true anomaly slider.
+  spacecraft with the true anomaly slider, or press *Play* to watch it move at
+  the true rate. The slider beside it sets orbital seconds per real second.
 - **View:** drag to pan, scroll to zoom, double-click or *Reset view* to fit.
   The view follows the orbit automatically until you pan or zoom; after that the
   scale stays fixed, so you can compare orbits.
@@ -139,7 +141,7 @@ Unperturbed two-body Keplerian conics.
 3. ~~Interactive 2D orbit visualization~~
 4. Refinement and hands-on testing on Windows
 
-Possible later additions: 3D reference frame, animation over time.
+Possible later additions: 3D reference frame.
 
 ## License
 

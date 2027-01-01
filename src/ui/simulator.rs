@@ -23,16 +23,21 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View) {
                         .pick("Move the spacecraft (ν)", "Mover la nave (ν)"),
                 );
                 widgets::true_anomaly_slider(ui, state);
+                widgets::playback_controls(ui, state);
                 ui.add_space(6.0);
                 let reset = state
                     .lang
                     .pick("Reset parameters", "Restablecer parámetros");
                 if ui.button(reset).clicked() {
                     state.input = Default::default();
+                    state.playback = None;
                 }
             });
         });
     state.refresh();
+    // After the controls, so that an edit made this frame is picked up.
+    let frame_seconds = ui.input(|i| i.stable_dt);
+    state.animate(frame_seconds);
     egui::Panel::right("results")
         .default_size(290.0)
         .show(ui, |ui| {

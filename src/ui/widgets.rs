@@ -47,9 +47,9 @@ pub fn format_duration(seconds: f64) -> String {
     }
 }
 
-/// Text of a value in an input box: up to nine decimals, no trailing zeros.
-fn input_text(value: f64) -> String {
-    let text = format!("{value:.9}");
+/// Text of a value in an input box: up to `decimals`, no trailing zeros.
+fn input_text(value: f64, decimals: usize) -> String {
+    let text = format!("{value:.decimals$}");
     let text = text.trim_end_matches('0').trim_end_matches('.');
     // Keep tiny non-zero values from reading as zero.
     if value != 0.0 && (value.abs() < 1e-6 || value.abs() >= 1e15) {
@@ -65,9 +65,11 @@ fn number_box(ui: &mut egui::Ui, salt: &str, value: &mut f64) {
     let id = ui.make_persistent_id(salt);
     let focused = ui.memory(|m| m.has_focus(id));
     let stored = ui.data_mut(|d| d.get_temp::<String>(id));
+    // The true anomaly changes on every frame of an animation: keep it short.
+    let decimals = if salt == "true_anomaly" { 4 } else { 9 };
     let mut text = match stored {
         Some(text) if focused || value.is_nan() => text,
-        _ => input_text(*value),
+        _ => input_text(*value, decimals),
     };
     let edit = egui::TextEdit::singleline(&mut text)
         .id(id)
@@ -294,6 +296,37 @@ pub fn true_anomaly_slider(ui: &mut egui::Ui, state: &mut OrbitState) {
         .clamping(egui::SliderClamping::Edits);
     ui.spacing_mut().slider_width = 200.0;
     ui.add(slider);
+}
+
+/// Play or pause, and how fast orbital time runs.
+pub fn playback_controls(ui: &mut egui::Ui, state: &mut OrbitState) {
+    let lang = state.lang;
+    ui.horizontal(|ui| {
+        let label = if state.playback.is_some() {
+            lang.pick("Pause", "Pausar")
+        } else {
+            lang.pick("Play", "Reproducir")
+        };
+        let enabled = state.solved.is_ok();
+        if ui
+            .add_enabled(
+                enabled,
+                egui::Button::new(label).min_size([90.0, 0.0].into()),
+            )
+            .clicked()
+        {
+            state.toggle_playback();
+        }
+        ui.spacing_mut().slider_width = 150.0;
+        let speed = egui::Slider::new(&mut state.playback_speed, 1.0..=1e7)
+            .logarithmic(true)
+            .custom_formatter(|x, _| format!("×{x:.0}"))
+            .custom_parser(|text| text.trim_start_matches('×').trim().parse().ok());
+        ui.add(speed).on_hover_text(lang.pick(
+            "Orbital seconds per real second",
+            "Segundos orbitales por cada segundo real",
+        ));
+    });
 }
 
 pub fn mass_field(ui: &mut egui::Ui, state: &mut OrbitState) {

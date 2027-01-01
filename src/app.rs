@@ -2,10 +2,13 @@
 
 use eframe::egui;
 use orbitcalc::i18n::Lang;
-use orbitcalc::models::{InputError, OrbitInput, Solution};
+use orbitcalc::models::{InputError, OrbitInput, Playback, Solution};
 
 use crate::ui::{self, Page};
 use crate::visualization::View;
+
+/// Fast enough to see a low orbit go round in a few seconds.
+const DEFAULT_SPEED: f64 = 1_000.0;
 
 /// The edited input and its cached solution, shared by all pages.
 pub struct OrbitState {
@@ -13,6 +16,10 @@ pub struct OrbitState {
     pub lang: Lang,
     pub solved: Result<Solution, InputError>,
     solved_input: OrbitInput,
+    /// Running animation, if any.
+    pub playback: Option<Playback>,
+    /// Orbital seconds per real second.
+    pub playback_speed: f64,
 }
 
 impl OrbitState {
@@ -23,6 +30,8 @@ impl OrbitState {
             lang,
             solved: input.solve(),
             solved_input: input,
+            playback: None,
+            playback_speed: DEFAULT_SPEED,
         }
     }
 
@@ -31,6 +40,26 @@ impl OrbitState {
         if self.input != self.solved_input {
             self.solved = self.input.solve();
             self.solved_input = self.input;
+        }
+    }
+
+    /// Starts or pauses the animation.
+    pub fn toggle_playback(&mut self) {
+        self.playback = match (&self.playback, &self.solved) {
+            (None, Ok(solution)) => Playback::start(&self.input, solution),
+            _ => None,
+        };
+    }
+
+    /// Moves the spacecraft by one frame lasting `real_seconds`.
+    pub fn animate(&mut self, real_seconds: f32) {
+        if let Some(mut playback) = self.playback.take() {
+            // A long stall must not make the spacecraft jump.
+            let seconds = f64::from(real_seconds.min(0.1)) * self.playback_speed;
+            if playback.advance(&mut self.input, seconds) {
+                self.playback = Some(playback);
+            }
+            self.refresh();
         }
     }
 
@@ -105,6 +134,13 @@ impl eframe::App for OrbitApp {
         {
             self.save(storage);
             storage.flush();
+        }
+        // Leaving the simulator pauses the animation.
+        if self.page != Page::Simulator {
+            self.state.playback = None;
+        }
+        if self.state.playback.is_some() {
+            ui.ctx().request_repaint();
         }
         // Edits made this frame must show in the next one.
         if self.state.input != self.state.solved_input || self.state.lang != lang {

@@ -20,6 +20,8 @@
 - English and Spanish interface (`src/i18n.rs`), Settings window with About,
   and user guides in `docs/`.
 
+- Animation in orbital time (`models/playback.rs`), with play/pause and speed.
+
 ## Pending
 
 - Open the application on Windows and on a Wayland session.
@@ -33,7 +35,7 @@
 
 ```
 src/lib.rs          i18n, physics/ and models/, none depends on a UI
-  models/           orbit (input to solution), calculations
+  models/           orbit (input to solution), calculations, playback
 src/main.rs         app.rs, ui/ (pages), visualization/ (eframe)
   visualization/    camera, curve, orbit_renderer, annotations
 tests/              reference_orbits, validation_and_edge_cases, models
@@ -51,7 +53,7 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-36 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+39 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task

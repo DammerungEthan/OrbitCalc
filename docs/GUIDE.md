@@ -23,6 +23,10 @@ spacecraft is and how fast it moves.
 2. Choose how to give the size: **semi-major axis** or **periapsis**.
 3. Type the elements, with a point for decimals: `0.5`, not `0,5`.
 4. Move the **ν** slider to move the spacecraft.
+5. Press **Play** to watch it move as it really would: fast near periapsis, slow
+   near apoapsis. The slider beside it sets how many orbital seconds pass per real
+   second (`×1000` by default). On parabolas and hyperbolas it stops once far
+   away; press again to repeat the pass. Changing tab pauses the animation.
 
 An invalid value shows a red message under its field, and no orbit is drawn until
 it is fixed. *Reset parameters* returns to the starting example.
