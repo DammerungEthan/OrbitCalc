@@ -46,8 +46,8 @@ On Linux, running the application needs an X11 or Wayland session with OpenGL.
 No dedicated GPU is required.
 
 Each CI run also attaches release binaries for Linux and Windows: open the run
-under **Actions** and download `orbitcalc-Linux` or `orbitcalc-Windows`. On
-Linux, make the file executable with `chmod +x orbitcalc`.
+under **Actions** and download `orbitcalc-Linux` or `orbitcalc-Windows`
+(GitHub asks you to sign in, and keeps them for a limited time). On Linux, make the file executable with `chmod +x orbitcalc`.
 
 ## Build instructions
 
@@ -147,8 +147,7 @@ Unperturbed two-body Keplerian conics.
 1. ~~Mathematical foundation~~
 2. ~~Desktop interface~~
 3. ~~Interactive 2D orbit visualization~~
-4. Refinement and hands-on testing on Windows
-
+4. Refinement and hands-on testing on Windows and Wayland
 5. ~~3D view (0.2)~~
 
 ## License
