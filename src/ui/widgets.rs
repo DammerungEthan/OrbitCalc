@@ -1,9 +1,10 @@
 //! Input controls and number formatting shared by the pages.
 
 use eframe::egui;
+use orbitcalc::i18n::Lang;
 use orbitcalc::models::{CentralChoice, Field, SizeKind};
-use orbitcalc::physics::Singularity;
 use orbitcalc::physics::celestial_bodies::BODIES;
+use orbitcalc::physics::{ConicKind, Singularity};
 
 use crate::app::OrbitState;
 
@@ -95,6 +96,7 @@ pub fn column(ui: &mut egui::Ui, width: f32, text: egui::RichText) {
 /// Label, numeric box and unit, followed by help and any error.
 fn field(
     ui: &mut egui::Ui,
+    salt: &str,
     state_error: Option<&str>,
     label: &str,
     unit: &str,
@@ -103,7 +105,7 @@ fn field(
 ) {
     ui.horizontal(|ui| {
         column(ui, 170.0, label.into());
-        number_box(ui, label, value);
+        number_box(ui, salt, value);
         ui.label(unit);
     });
     if let Some(help) = help {
@@ -113,46 +115,54 @@ fn field(
 }
 
 pub fn body_selector(ui: &mut egui::Ui, state: &mut OrbitState) {
+    let lang = state.lang;
     let current = state.input.central;
     let mu = current.mu().unwrap_or(f64::NAN);
     ui.horizontal(|ui| {
-        ui.label("Central body");
+        ui.label(lang.pick("Central body", "Cuerpo central"));
         egui::ComboBox::from_id_salt("central_body")
-            .selected_text(current.name())
+            .selected_text(lang.term(current.name()))
             .show_ui(ui, |ui| {
                 for body in &BODIES {
                     ui.selectable_value(
                         &mut state.input.central,
                         CentralChoice::Body(body.id),
-                        body.name,
+                        lang.term(body.name),
                     );
                 }
                 // Custom entries start from the current body's values.
                 let is_mu = matches!(current, CentralChoice::CustomMu(_));
-                if ui.selectable_label(is_mu, "Custom body (μ)").clicked() && !is_mu {
+                let label = lang.term("Custom body (μ)");
+                if ui.selectable_label(is_mu, label).clicked() && !is_mu {
                     state.input.central = CentralChoice::CustomMu(mu / 1e9);
                 }
                 let is_mass = matches!(current, CentralChoice::CustomMass(_));
-                if ui.selectable_label(is_mass, "Custom body (mass)").clicked() && !is_mass {
+                let label = lang.term("Custom body (mass)");
+                if ui.selectable_label(is_mass, label).clicked() && !is_mass {
                     let g = orbitcalc::physics::constants::GRAVITATIONAL_CONSTANT;
                     state.input.central = CentralChoice::CustomMass(mu / g);
                 }
             });
     });
-    let error = state.error_for(Field::CentralBody).map(str::to_owned);
+    let error = state.error_for(Field::CentralBody);
     match &mut state.input.central {
         CentralChoice::Body(id) => {
             ui.weak(format!("μ = {} km³/s²", format_number(id.data().mu / 1e9)));
         }
-        CentralChoice::CustomMu(value) => field(ui, None, "μ", "km³/s²", value, None),
-        CentralChoice::CustomMass(value) => field(ui, None, "Central mass", "kg", value, None),
+        CentralChoice::CustomMu(value) => {
+            field(ui, "mu", None, "μ", "km³/s²", value, None);
+        }
+        CentralChoice::CustomMass(value) => {
+            let label = lang.pick("Central mass", "Masa central");
+            field(ui, "central_mass", None, label, "kg", value, None);
+        }
     }
     error_label(ui, error.as_deref());
 }
 
 /// Inputs for the six elements. `explain` adds a description under each.
 pub fn element_fields(ui: &mut egui::Ui, state: &mut OrbitState, explain: bool) {
-    let error = |f: Field| state.error_for(f).map(str::to_owned);
+    let lang = state.lang;
     let errors = [
         Field::Size,
         Field::Eccentricity,
@@ -161,75 +171,107 @@ pub fn element_fields(ui: &mut egui::Ui, state: &mut OrbitState, explain: bool) 
         Field::ArgumentOfPeriapsis,
         Field::TrueAnomaly,
     ]
-    .map(error);
-    let help = |text: &'static str| explain.then_some(text);
+    .map(|f| state.error_for(f));
+    let help = |en: &'static str, es: &'static str| explain.then(|| lang.pick(en, es));
     let input = &mut state.input;
 
     let mut kind = input.size_kind;
-    ui.horizontal(|ui| {
-        ui.label("Size given by");
-        ui.selectable_value(&mut kind, SizeKind::SemiMajorAxis, "semi-major axis");
+    ui.horizontal_wrapped(|ui| {
+        ui.label(lang.pick("Size given by", "Tamaño según"));
+        ui.selectable_value(
+            &mut kind,
+            SizeKind::SemiMajorAxis,
+            lang.pick("semi-major axis", "semieje mayor"),
+        );
         ui.selectable_value(&mut kind, SizeKind::Periapsis, "periapsis");
     });
     input.set_size_kind(kind);
 
     let (label, size_help) = match input.size_kind {
         SizeKind::SemiMajorAxis => (
-            "Semi-major axis a",
-            "Half the long axis. Negative for hyperbolas; undefined for parabolas.",
+            lang.pick("Semi-major axis a", "Semieje mayor a"),
+            help(
+                "Half the long axis. Negative for hyperbolas; undefined for parabolas.",
+                "Mitad del eje largo. Negativo en hipérbolas; no existe en parábolas.",
+            ),
         ),
         SizeKind::Periapsis => (
-            "Periapsis distance rp",
-            "Closest distance to the centre of the body (not the altitude).",
+            lang.pick("Periapsis distance rp", "Radio del periapsis rp"),
+            help(
+                "Closest distance to the centre of the body (not the altitude).",
+                "Distancia mínima al centro del cuerpo (no es la altitud).",
+            ),
         ),
     };
+    let size = &mut input.size_km;
     field(
         ui,
+        "size",
         errors[0].as_deref(),
         label,
         "km",
-        &mut input.size_km,
-        help(size_help),
+        size,
+        size_help,
     );
     field(
         ui,
+        "eccentricity",
         errors[1].as_deref(),
-        "Eccentricity e",
+        lang.pick("Eccentricity e", "Excentricidad e"),
         "—",
         &mut input.eccentricity,
-        help("0 circle, below 1 ellipse, exactly 1 parabola, above 1 hyperbola."),
+        help(
+            "0 circle, below 1 ellipse, exactly 1 parabola, above 1 hyperbola.",
+            "0 círculo, menor que 1 elipse, 1 exacto parábola, mayor que 1 hipérbola.",
+        ),
     );
     field(
         ui,
+        "inclination",
         errors[2].as_deref(),
-        "Inclination i",
+        lang.pick("Inclination i", "Inclinación i"),
         "°",
         &mut input.inclination_deg,
-        help("Tilt of the orbital plane from the reference plane, 0° to 180°."),
+        help(
+            "Tilt of the orbital plane from the reference plane, 0° to 180°.",
+            "Inclinación del plano orbital sobre el de referencia, de 0° a 180°.",
+        ),
     );
     field(
         ui,
+        "raan",
         errors[3].as_deref(),
-        "Ascending node Ω",
+        lang.pick("Ascending node Ω", "Nodo ascendente Ω"),
         "°",
         &mut input.raan_deg,
-        help("Longitude where the orbit crosses the reference plane going north."),
+        help(
+            "Longitude where the orbit crosses the reference plane going north.",
+            "Longitud donde la órbita cruza el plano de referencia hacia el norte.",
+        ),
     );
     field(
         ui,
+        "argument_of_periapsis",
         errors[4].as_deref(),
-        "Argument of periapsis ω",
+        lang.pick("Arg. of periapsis ω", "Arg. del periapsis ω"),
         "°",
         &mut input.argument_of_periapsis_deg,
-        help("Angle in the orbital plane from the ascending node to periapsis."),
+        help(
+            "Argument of periapsis: angle from the ascending node to periapsis, in the orbital plane.",
+            "Argumento del periapsis: ángulo del nodo ascendente al periapsis, en el plano orbital.",
+        ),
     );
     field(
         ui,
+        "true_anomaly",
         errors[5].as_deref(),
-        "True anomaly ν",
+        lang.pick("True anomaly ν", "Anomalía verdadera ν"),
         "°",
         &mut input.true_anomaly_deg,
-        help("Angle from periapsis to the spacecraft, measured at the focus."),
+        help(
+            "Angle from periapsis to the spacecraft, measured at the focus.",
+            "Ángulo del periapsis a la nave, medido en el foco.",
+        ),
     );
 }
 
@@ -255,11 +297,12 @@ pub fn true_anomaly_slider(ui: &mut egui::Ui, state: &mut OrbitState) {
 }
 
 pub fn mass_field(ui: &mut egui::Ui, state: &mut OrbitState) {
-    let error = state.error_for(Field::SpacecraftMass).map(str::to_owned);
+    let error = state.error_for(Field::SpacecraftMass);
     field(
         ui,
+        "spacecraft_mass",
         error.as_deref(),
-        "Spacecraft mass m",
+        state.lang.pick("Spacecraft mass m", "Masa de la nave m"),
         "kg",
         &mut state.input.spacecraft_mass_kg,
         None,
@@ -269,26 +312,37 @@ pub fn mass_field(ui: &mut egui::Ui, state: &mut OrbitState) {
 /// Notes about singular angles and trajectories that hit the body.
 pub fn warnings(ui: &mut egui::Ui, state: &OrbitState) {
     let Ok(solution) = &state.solved else { return };
+    let lang = state.lang;
     let warn = ui.visuals().warn_fg_color;
     if solution.hits_surface() {
+        let body = lang.term(solution.body_name);
         ui.colored_label(
             warn,
-            format!(
-                "Periapsis is below the surface of {}: this trajectory would hit the body.",
-                solution.body_name
-            ),
+            match lang {
+                Lang::En => format!(
+                    "Periapsis is below the surface of {body}: this trajectory would hit the body."
+                ),
+                Lang::Es => format!(
+                    "El periapsis está bajo la superficie ({body}): la trayectoria chocaría \
+                     con el cuerpo."
+                ),
+            },
         );
     }
     for singularity in solution.elements.singularities() {
         ui.colored_label(
             warn,
             match singularity {
-                Singularity::PeriapsisUndefined => {
-                    "Circular orbit: periapsis is undefined; ω and ν share an arbitrary origin."
-                }
-                Singularity::AscendingNodeUndefined => {
-                    "Equatorial orbit: the ascending node is undefined, so Ω is arbitrary."
-                }
+                Singularity::PeriapsisUndefined => lang.pick(
+                    "Circular orbit: periapsis is undefined; ω and ν share an arbitrary origin.",
+                    "Órbita circular: el periapsis no está definido; ω y ν comparten un origen \
+                     arbitrario.",
+                ),
+                Singularity::AscendingNodeUndefined => lang.pick(
+                    "Equatorial orbit: the ascending node is undefined, so Ω is arbitrary.",
+                    "Órbita ecuatorial: el nodo ascendente no está definido, así que Ω es \
+                     arbitrario.",
+                ),
             },
         );
     }
@@ -301,55 +355,74 @@ fn row(ui: &mut egui::Ui, name: &str, value: String, unit: &str) {
     ui.end_row();
 }
 
+fn kind_name(lang: Lang, kind: ConicKind) -> &'static str {
+    let (en, es) = match kind {
+        ConicKind::Circular => ("Circular", "Circular"),
+        ConicKind::Elliptic => ("Elliptic", "Elíptica"),
+        ConicKind::Parabolic => ("Parabolic", "Parabólica"),
+        ConicKind::Hyperbolic => ("Hyperbolic", "Hiperbólica"),
+    };
+    match lang {
+        Lang::En => en,
+        Lang::Es => es,
+    }
+}
+
 /// The headline results of the current orbit.
 pub fn summary(ui: &mut egui::Ui, state: &OrbitState) {
+    let lang = state.lang;
     let solution = match &state.solved {
         Ok(solution) => solution,
         Err(error) => {
-            ui.colored_label(ui.visuals().error_fg_color, &error.message);
+            ui.colored_label(ui.visuals().error_fg_color, error.message(lang));
             return;
         }
     };
     let shape = solution.shape();
     let optional = |v: Option<f64>| v.map_or("—".into(), |v| format_number(v / 1e3));
+    let t = |en: &'static str, es: &'static str| match lang {
+        Lang::En => en,
+        Lang::Es => es,
+    };
     egui::Grid::new("summary")
         .num_columns(3)
         .striped(true)
         .show(ui, |ui| {
-            row(ui, "Orbit type", format!("{:?}", shape.kind()), "");
-            row(
-                ui,
-                "Periapsis",
-                format_number(shape.periapsis() / 1e3),
-                "km",
-            );
+            let kind = kind_name(lang, shape.kind());
+            row(ui, t("Orbit type", "Tipo de órbita"), kind.into(), "");
+            let periapsis = format_number(shape.periapsis() / 1e3);
+            row(ui, "Periapsis", periapsis, "km");
             row(ui, "Apoapsis", optional(shape.apoapsis()), "km");
+            let b = optional(shape.semi_minor_axis());
+            row(ui, t("Semi-minor axis", "Semieje menor"), b, "km");
+            let r = format_number(solution.radius / 1e3);
+            row(ui, t("Radius", "Radio"), r, "km");
+            if let Some(radius) = solution.body_radius {
+                let altitude = format_number((solution.radius - radius) / 1e3);
+                row(ui, t("Altitude", "Altitud"), altitude, "km");
+            }
+            let speed = format_number(solution.speed / 1e3);
+            row(ui, t("Speed", "Velocidad"), speed, "km/s");
+            let energy = format_number(solution.specific_energy / 1e6);
             row(
                 ui,
-                "Semi-minor axis",
-                optional(shape.semi_minor_axis()),
-                "km",
+                t("Specific energy", "Energía específica"),
+                energy,
+                "MJ/kg",
             );
-            row(ui, "Radius", format_number(solution.radius / 1e3), "km");
-            if let Some(radius) = solution.body_radius {
-                let altitude = (solution.radius - radius) / 1e3;
-                row(ui, "Altitude", format_number(altitude), "km");
-            }
-            row(ui, "Speed", format_number(solution.speed / 1e3), "km/s");
-            let energy = format_number(solution.specific_energy / 1e6);
-            row(ui, "Specific energy", energy, "MJ/kg");
         });
     ui.add_space(6.0);
-    match solution.period {
-        Some(period) => ui.label(format!("Period: {}", format_duration(period))),
-        None => ui.label("Period: none (open orbit)"),
-    };
+    let period = solution.period.map_or_else(
+        || t("none (open orbit)", "no tiene (órbita abierta)").to_owned(),
+        format_duration,
+    );
+    ui.label(format!("{}: {period}", t("Period", "Periodo")));
     // Open orbits pass periapsis once, so the time can be negative.
     let since = solution.time_since_periapsis;
     let label = if since < 0.0 {
-        "Time to periapsis"
+        t("Time to periapsis", "Tiempo hasta el periapsis")
     } else {
-        "Time since periapsis"
+        t("Time since periapsis", "Tiempo desde el periapsis")
     };
     ui.label(format!("{label}: {}", format_duration(since.abs())));
 }

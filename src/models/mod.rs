@@ -6,5 +6,5 @@ mod orbit;
 
 pub use calculations::{Calculation, CalculationGroup, Quantity, calculations};
 pub use orbit::{
-    CentralChoice, Field, InputError, OrbitInput, SizeKind, Solution, SpacecraftResults,
+    CentralChoice, ErrorKind, Field, InputError, OrbitInput, SizeKind, Solution, SpacecraftResults,
 };

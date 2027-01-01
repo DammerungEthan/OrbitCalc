@@ -1,0 +1,120 @@
+# OrbitCalc guide
+
+[Versión en español](GUIA.md)
+
+OrbitCalc computes and draws the orbit of a small object (the **spacecraft**)
+around a large one (the **central body**), using Kepler's mechanics. You describe
+the orbit with six numbers and the application shows its shape, where the
+spacecraft is and how fast it moves.
+
+## 1. Screens
+
+| Tab | What it is for |
+|---|---|
+| **Orbit Simulator** | Change parameters and see the orbit at once. |
+| **Orbital Parameters** | The same fields, each explained, plus the spacecraft mass. |
+| **Calculations** | Every result with its formula. *Values used* shows the numbers that went in. |
+| **Reference Data** | Gravity, radius, mass and rotation of each body, with sources. |
+| **⚙ Settings** | Language and *About*. The chosen language is remembered. |
+
+## 2. Using the simulator
+
+1. Choose the **central body**. For your own, give its μ or its mass.
+2. Choose how to give the size: **semi-major axis** or **periapsis**.
+3. Type the elements, with a point for decimals: `0.5`, not `0,5`.
+4. Move the **ν** slider to move the spacecraft.
+
+An invalid value shows a red message under its field, and no orbit is drawn until
+it is fixed. *Reset parameters* returns to the starting example.
+
+## 3. The six orbital elements
+
+| Element | What it controls | How to read it |
+|---|---|---|
+| **a**, semi-major axis | Size. | Half the long axis of the ellipse. Larger means a bigger orbit and a longer period. Negative for hyperbolas. |
+| **e**, eccentricity | Shape. | `0` circle · 0 to 1 ellipse, more elongated as it grows · `1` parabola · above 1 hyperbola. |
+| **i**, inclination | Tilt of the orbital plane. | `0°` over the equator · `90°` polar · above 90° goes against the body's rotation. |
+| **Ω**, ascending node | Which way that plane is turned. | Where the orbit crosses the reference plane going north. |
+| **ω**, argument of periapsis | Which way the orbit points within its plane. | Angle from the ascending node to the closest point. |
+| **ν**, true anomaly | Where the spacecraft is now. | `0°` at periapsis · `180°` at apoapsis. |
+
+The picture shows the **orbital plane seen face on**. That is why `i`, `Ω` and
+`ω` do not change it: they orient the plane in space without changing its shape.
+
+## 4. Reading the picture
+
+| What you see | What it is |
+|---|---|
+| Blue curve | The trajectory. Arrow heads show the direction of motion. |
+| Blue disc with a white cross | The central body, at a **focus**, not at the centre. Drawn to scale; if too small it becomes a marker and says so. |
+| Orange dot | The spacecraft. |
+| Orange line **r** | Distance from the body's centre to the spacecraft. |
+| Red arrow **v** | Direction of the velocity. Its length is fixed: the value is in the label. |
+| Arc **ν** | Angle from periapsis to the spacecraft. |
+| Green diamonds | **Periapsis** (closest point) and **apoapsis** (farthest). |
+| Grey cross "centre" | Geometric centre of the ellipse. |
+| "empty focus" | The ellipse's second focus, where there is nothing. |
+| Dashed lines | Major (**a**) and minor (**b**) axes. For hyperbolas, the asymptotes: lines the path approaches without touching. |
+| Bar at the bottom | Scale, in km. |
+
+A **circular** orbit has no periapsis or apoapsis: only `ν = 0` is marked.
+
+### Moving the view
+
+- **Drag** to pan.
+- **Scroll**, or `+` and `−`, to zoom.
+- **Double-click** or *Reset view* to fit again.
+
+Until you move the view it follows the orbit. Once you do, the scale stays fixed,
+so you can compare two orbits by changing a value.
+
+The boxes above hide reference lines, labels, radius vector or velocity. Labels
+with no free space hide themselves.
+
+## 5. Reading the results
+
+| Result | Meaning |
+|---|---|
+| **Periapsis / apoapsis** | Smallest and largest distance from the body's **centre**. |
+| **Radius** | Current distance from the centre. |
+| **Altitude** | Radius minus the body's radius. Negative means below the surface. |
+| **Speed** | Highest near periapsis, lowest at apoapsis. |
+| **Circular velocity** | The speed that would make the orbit circular at this distance. |
+| **Escape velocity** | At this speed or more, the spacecraft does not come back. |
+| **Specific energy ε** | Energy per kilogram. Negative: closed orbit. Zero: parabola. Positive: escapes. |
+| **Angular momentum h** | Constant along the whole orbit. |
+| **Flight path angle γ** | Climb (positive) or descent (negative) relative to the local horizontal. |
+| **Period T** | Time for one revolution. Open orbits have none. |
+| **Mean anomaly M** | Grows steadily with time, unlike ν. |
+| **Time since periapsis** | Time elapsed since the closest point. Open orbits may show "time to". |
+
+The **spacecraft mass** only affects total energy and orbital angular momentum.
+It does not change the path.
+
+## 6. Warnings
+
+- **Would hit the body:** periapsis is below the surface.
+- **Periapsis undefined:** the orbit is circular, so `ω` and `ν` are measured
+  from an arbitrary origin.
+- **Ascending node undefined:** the orbit is equatorial, so `Ω` is arbitrary.
+
+## 7. Examples to try
+
+Around the Earth:
+
+| Case | a (km) | e | What to notice |
+|---|---|---|---|
+| Low orbit (400 km) | 6778.137 | 0 | About 92.6 min per revolution at 7.67 km/s. |
+| Geostationary | 42164.17 | 0 | Period of 23 h 56 min 04 s, one sidereal day. |
+| Ellipse | 12000 | 0.3 | Periapsis 8400 km, apoapsis 15600 km. Move ν and watch the speed. |
+| Hyperbola | −15000 | 1.6 | Periapsis 9000 km and positive energy: it escapes. |
+
+For a **parabola**, switch to *periapsis*, enter a radius (9000, say) and set
+`e = 1`.
+
+## 8. Limits
+
+This is an ideal **two-body** model: no oblateness, atmosphere, radiation
+pressure, other bodies or maneuvers. It is for learning and estimating, not for
+mission planning. The formulas are in the
+[README](../README.md#mathematical-foundations).

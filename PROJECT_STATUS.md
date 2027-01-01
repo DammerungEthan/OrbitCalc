@@ -17,6 +17,9 @@
   correct units for open-orbit anomalies, release binaries from CI, and a test
   that recomputes each shown result from its listed values.
 
+- English and Spanish interface (`src/i18n.rs`), Settings window with About,
+  and user guides in `docs/`.
+
 ## Pending
 
 - Open the application on Windows and on a Wayland session.
@@ -29,7 +32,7 @@
 ## Architecture
 
 ```
-src/lib.rs          physics/ and models/, neither depends on a UI
+src/lib.rs          i18n, physics/ and models/, none depends on a UI
   models/           orbit (input to solution), calculations
 src/main.rs         app.rs, ui/ (pages), visualization/ (eframe)
   visualization/    camera, curve, orbit_renderer, annotations
@@ -48,7 +51,7 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-34 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+36 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task

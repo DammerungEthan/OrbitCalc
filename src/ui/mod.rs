@@ -1,10 +1,10 @@
 //! Pages and shared widgets.
 
-pub mod about;
 pub mod calculations;
 pub mod navigation;
 pub mod parameters;
 pub mod reference_data;
+pub mod settings;
 pub mod simulator;
 pub mod widgets;
 
@@ -14,5 +14,4 @@ pub enum Page {
     Parameters,
     Calculations,
     ReferenceData,
-    About,
 }

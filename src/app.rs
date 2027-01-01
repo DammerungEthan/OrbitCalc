@@ -1,6 +1,7 @@
 //! Application state and page dispatch.
 
 use eframe::egui;
+use orbitcalc::i18n::Lang;
 use orbitcalc::models::{InputError, OrbitInput, Solution};
 
 use crate::ui::{self, Page};
@@ -9,15 +10,17 @@ use crate::visualization::View;
 /// The edited input and its cached solution, shared by all pages.
 pub struct OrbitState {
     pub input: OrbitInput,
+    pub lang: Lang,
     pub solved: Result<Solution, InputError>,
     solved_input: OrbitInput,
 }
 
 impl OrbitState {
-    fn new() -> Self {
+    fn new(lang: Lang) -> Self {
         let input = OrbitInput::default();
         Self {
             input,
+            lang,
             solved: input.solve(),
             solved_input: input,
         }
@@ -32,18 +35,38 @@ impl OrbitState {
     }
 
     /// The error message for `field`, if that field is the invalid one.
-    pub fn error_for(&self, field: orbitcalc::models::Field) -> Option<&str> {
+    pub fn error_for(&self, field: orbitcalc::models::Field) -> Option<String> {
         match &self.solved {
-            Err(error) if error.field == field => Some(&error.message),
+            Err(error) if error.field == field => Some(error.message(self.lang)),
             _ => None,
         }
     }
+}
+
+/// Key of the chosen language in eframe's storage.
+const LANGUAGE_KEY: &str = "language";
+
+/// The remembered language, else the system's, else English.
+fn initial_language(storage: Option<&dyn eframe::Storage>) -> Lang {
+    storage
+        .and_then(|s| s.get_string(LANGUAGE_KEY))
+        .into_iter()
+        .chain(
+            ["LC_ALL", "LC_MESSAGES", "LANG"]
+                .into_iter()
+                .filter_map(|name| std::env::var(name).ok())
+                .filter(|value| !value.is_empty()),
+        )
+        .next()
+        .and_then(|locale| Lang::from_locale(&locale))
+        .unwrap_or_default()
 }
 
 pub struct OrbitApp {
     page: Page,
     state: OrbitState,
     view: View,
+    settings_open: bool,
 }
 
 impl OrbitApp {
@@ -54,26 +77,42 @@ impl OrbitApp {
         });
         Self {
             page: Page::Simulator,
-            state: OrbitState::new(),
+            state: OrbitState::new(initial_language(cc.storage)),
             view: View::default(),
+            settings_open: false,
         }
     }
 }
 
 impl eframe::App for OrbitApp {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        ui::navigation::show(ui, &mut self.page);
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let lang = self.state.lang;
+        ui::navigation::show(ui, lang, &mut self.page, &mut self.settings_open);
         self.state.refresh();
         match self.page {
             Page::Simulator => ui::simulator::show(ui, &mut self.state, &mut self.view),
             Page::Parameters => ui::parameters::show(ui, &mut self.state),
             Page::Calculations => ui::calculations::show(ui, &self.state),
-            Page::ReferenceData => ui::reference_data::show(ui),
-            Page::About => ui::about::show(ui),
+            Page::ReferenceData => ui::reference_data::show(ui, lang),
+        }
+        if self.settings_open {
+            ui::settings::show(ui.ctx(), &mut self.state.lang, &mut self.settings_open);
+        }
+        // Write a language change at once: eframe's own save only happens on a
+        // clean exit or while frames are being drawn.
+        if self.state.lang != lang
+            && let Some(storage) = frame.storage_mut()
+        {
+            self.save(storage);
+            storage.flush();
         }
         // Edits made this frame must show in the next one.
-        if self.state.input != self.state.solved_input {
+        if self.state.input != self.state.solved_input || self.state.lang != lang {
             ui.ctx().request_repaint();
         }
+    }
+
+    fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        storage.set_string(LANGUAGE_KEY, self.state.lang.code().to_owned());
     }
 }

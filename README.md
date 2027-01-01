@@ -6,6 +6,9 @@ Rust, for students, educators and space science enthusiasts.
 > **Status:** version 0.1 in development. Calculations, desktop interface and 2D
 > visualization work on Linux; see [Roadmap](#roadmap).
 
+See the **[user guide](docs/GUIDE.md)** ([en español](docs/GUIA.md)) for how to
+use the application and read what it shows.
+
 ## Screenshots
 
 ![Elliptic orbit around Earth](docs/simulator.png)
@@ -27,6 +30,7 @@ Rust, for students, educators and space science enthusiasts.
   apsides, axes, asymptotes, radius and velocity vectors, direction of motion.
 - Zoom, pan, view reset, and toggles for reference lines, labels and vectors.
 - Calculation pages showing each formula, the values used and the result.
+- English and Spanish interface, chosen in *Settings* and remembered.
 
 ## Installation
 
@@ -63,6 +67,8 @@ cargo run --release
 - **Orbital Parameters:** the same inputs with explanations, plus spacecraft mass.
 - **Calculations:** open *Values used* under a formula to inspect its inputs.
 - **Reference Data:** body properties, with links to their sources.
+- **Settings:** language, and *About* with a link to the guide. The first start
+  uses the system language if it is Spanish or English.
 
 Inputs use km, degrees and kg, with `.` as the decimal separator.
 

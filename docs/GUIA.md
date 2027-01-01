@@ -1,0 +1,123 @@
+# Guía de OrbitCalc
+
+[English version](GUIDE.md)
+
+OrbitCalc calcula y dibuja la órbita de un objeto pequeño (la **nave**) alrededor
+de un cuerpo grande (el **cuerpo central**), según la mecánica de Kepler. Tú
+describes la órbita con seis números y la aplicación muestra su forma, dónde está
+la nave y a qué velocidad se mueve.
+
+## 1. Las pantallas
+
+| Pestaña | Para qué sirve |
+|---|---|
+| **Simulador** | Cambiar parámetros y ver la órbita al momento. |
+| **Parámetros orbitales** | Los mismos campos con una explicación de cada uno, más la masa de la nave. |
+| **Cálculos** | Cada resultado con su fórmula. *Valores usados* muestra los números que entraron. |
+| **Datos de referencia** | Gravedad, radio, masa y rotación de cada cuerpo, con su fuente. |
+| **⚙ Configuración** | Idioma y *Acerca de*. El idioma elegido se recuerda. |
+
+## 2. Cómo usar el simulador
+
+1. Elige el **cuerpo central**. Puedes usar uno propio dando su μ o su masa.
+2. Elige cómo dar el tamaño: **semieje mayor** o **periapsis**.
+3. Escribe los elementos. Los decimales van con punto: `0.5`, no `0,5`.
+4. Mueve el control de **ν** para desplazar la nave.
+
+Si un valor no es válido, aparece un mensaje rojo bajo el campo y no se dibuja
+ninguna órbita hasta corregirlo. *Restablecer parámetros* vuelve al ejemplo
+inicial.
+
+## 3. Los seis elementos orbitales
+
+| Elemento | Qué controla | Cómo leerlo |
+|---|---|---|
+| **a**, semieje mayor | El tamaño. | Mitad del eje largo de la elipse. Más grande: órbita más grande y periodo más largo. Negativo en hipérbolas. |
+| **e**, excentricidad | La forma. | `0` círculo · entre 0 y 1 elipse, más alargada cuanto mayor · `1` parábola · más de 1 hipérbola. |
+| **i**, inclinación | La inclinación del plano orbital. | `0°` sobre el ecuador · `90°` polar · más de 90° gira al revés que el cuerpo. |
+| **Ω**, nodo ascendente | Hacia dónde está girado ese plano. | Dónde cruza la órbita el plano de referencia yendo hacia el norte. |
+| **ω**, argumento del periapsis | Hacia dónde apunta la órbita dentro de su plano. | Ángulo desde el nodo ascendente hasta el punto más cercano. |
+| **ν**, anomalía verdadera | Dónde está la nave ahora. | `0°` en el periapsis · `180°` en el apoapsis. |
+
+El dibujo muestra el **plano de la órbita visto de frente**. Por eso `i`, `Ω` y
+`ω` no cambian el dibujo: orientan ese plano en el espacio, pero no cambian su
+forma.
+
+## 4. Cómo interpretar el dibujo
+
+| Lo que ves | Qué es |
+|---|---|
+| Curva azul | La trayectoria. Las puntas de flecha indican el sentido del movimiento. |
+| Círculo azul con cruz blanca | El cuerpo central, que está en un **foco**, no en el centro. Se dibuja a escala; si es demasiado pequeño se marca con un punto y lo indica. |
+| Punto naranja | La nave. |
+| Línea naranja **r** | Distancia del centro del cuerpo a la nave. |
+| Flecha roja **v** | Dirección de la velocidad. Su largo es fijo: el valor está en la etiqueta. |
+| Arco **ν** | Ángulo desde el periapsis hasta la nave. |
+| Rombos verdes | **Periapsis** (punto más cercano) y **apoapsis** (más lejano). |
+| Cruz gris «centro» | El centro geométrico de la elipse. |
+| «foco vacío» | El segundo foco de la elipse, donde no hay nada. |
+| Líneas discontinuas | Ejes mayor (**a**) y menor (**b**). En hipérbolas, las asíntotas: las rectas a las que la trayectoria se acerca sin tocarlas. |
+| Barra inferior | La escala, en km. |
+
+En una órbita **circular** no hay periapsis ni apoapsis: solo se marca `ν = 0`.
+
+### Mover la vista
+
+- **Arrastrar**: desplazar.
+- **Rueda**, o botones `+` y `−`: acercar y alejar.
+- **Doble clic** o *Reencuadrar*: volver a ajustar.
+
+Mientras no muevas la vista, se ajusta sola a la órbita. Cuando la mueves, la
+escala queda fija, y así puedes comparar dos órbitas cambiando un valor.
+
+Las casillas superiores ocultan líneas de referencia, etiquetas, radio vector o
+velocidad. Si no hay sitio, algunas etiquetas se ocultan solas.
+
+## 5. Cómo interpretar los resultados
+
+| Resultado | Significado |
+|---|---|
+| **Periapsis / apoapsis** | Distancias mínima y máxima **al centro** del cuerpo. |
+| **Radio** | Distancia actual al centro. |
+| **Altitud** | Radio menos el radio del cuerpo. Negativa significa bajo la superficie. |
+| **Velocidad** | Mayor cerca del periapsis, menor en el apoapsis. |
+| **Velocidad circular** | La que haría circular la órbita a esa distancia. |
+| **Velocidad de escape** | Con esa velocidad o más, la nave no regresa. |
+| **Energía específica ε** | Energía por kilogramo. Negativa: órbita cerrada. Cero: parábola. Positiva: escapa. |
+| **Momento angular h** | Se mantiene constante en toda la órbita. |
+| **Ángulo de trayectoria γ** | Cuánto sube (positivo) o baja (negativo) respecto a la horizontal local. |
+| **Periodo T** | Tiempo de una vuelta. No existe en parábolas ni hipérbolas. |
+| **Anomalía media M** | Avanza a ritmo constante con el tiempo, a diferencia de ν. |
+| **Tiempo desde el periapsis** | Cuánto hace que pasó por el punto más cercano. En órbitas abiertas puede ser «tiempo hasta». |
+
+La **masa de la nave** solo afecta a la energía total y al momento angular
+orbital. No cambia la trayectoria.
+
+## 6. Avisos
+
+- **Chocaría con el cuerpo:** el periapsis está bajo la superficie.
+- **Periapsis no definido:** la órbita es circular, así que `ω` y `ν` se miden
+  desde un origen arbitrario.
+- **Nodo ascendente no definido:** la órbita es ecuatorial, así que `Ω` es
+  arbitrario.
+
+## 7. Ejemplos para probar
+
+Con la Tierra como cuerpo central:
+
+| Caso | a (km) | e | Qué observar |
+|---|---|---|---|
+| Órbita baja (400 km) | 6778.137 | 0 | Periodo de unos 92.6 min a 7.67 km/s. |
+| Geoestacionaria | 42164.17 | 0 | Periodo de 23 h 56 min 04 s, un día sideral. |
+| Elipse | 12000 | 0.3 | Periapsis 8400 km, apoapsis 15600 km. Mueve ν y mira cómo cambia la velocidad. |
+| Hipérbola | −15000 | 1.6 | Periapsis 9000 km y energía positiva: la nave escapa. |
+
+Para la **parábola**, cambia a *periapsis*, escribe un radio (por ejemplo 9000)
+y pon `e = 1`.
+
+## 8. Límites
+
+Es un modelo ideal de **dos cuerpos**: no incluye achatamiento, atmósfera,
+presión de radiación, otros astros ni maniobras. Sirve para aprender y estimar,
+no para planificar misiones. Las fórmulas están en el
+[README](../README.md#mathematical-foundations).

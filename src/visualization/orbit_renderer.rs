@@ -1,7 +1,8 @@
 //! Draws one solved orbit in its own plane (perifocal frame): the focus with the
 //! central body is the origin and periapsis points right.
 
-use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, Vec2};
+use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, Vec2};
+use orbitcalc::i18n::Lang;
 use orbitcalc::models::Solution;
 use orbitcalc::physics::anomalies::{eccentric_from_true, hyperbolic_from_true};
 use orbitcalc::physics::{ConicKind, OrbitShape, orbital_velocity};
@@ -19,8 +20,6 @@ const VELOCITY: Color32 = Color32::from_rgb(240, 110, 110);
 const REFERENCE: Color32 = Color32::from_gray(160);
 const TEXT: Color32 = Color32::from_gray(200);
 
-/// Space taken by the caption in the top left corner.
-const CAPTION_AREA: Vec2 = Vec2::new(330.0, 26.0);
 /// Smallest drawn radius of the central body, points.
 const MIN_BODY_RADIUS: f64 = 4.0;
 
@@ -85,6 +84,7 @@ struct Scene<'a> {
     canvas: Rect,
     camera: Camera,
     shape: OrbitShape,
+    lang: Lang,
     /// Distance from the focus beyond which nothing is on screen.
     reach: f64,
 }
@@ -104,7 +104,14 @@ impl Scene<'_> {
     }
 }
 
-pub fn draw(painter: &Painter, canvas: Rect, camera: Camera, solution: &Solution, layers: Layers) {
+pub fn draw(
+    painter: &Painter,
+    canvas: Rect,
+    camera: Camera,
+    lang: Lang,
+    solution: &Solution,
+    layers: Layers,
+) {
     let far = [
         canvas.left_top(),
         canvas.right_top(),
@@ -122,12 +129,23 @@ pub fn draw(painter: &Painter, canvas: Rect, camera: Camera, solution: &Solution
         canvas,
         camera,
         shape: solution.shape(),
+        lang,
         reach: far.max(solution.radius) * 1.1,
     };
 
     let mut labels = Labels::default();
     // The caption in the corner.
-    labels.reserve(Rect::from_min_size(canvas.left_top(), CAPTION_AREA));
+    let caption = painter.text(
+        canvas.left_top() + Vec2::new(10.0, 8.0),
+        Align2::LEFT_TOP,
+        lang.pick(
+            "Orbital plane (i, Ω, ω do not change this view)",
+            "Plano orbital (i, Ω, ω no cambian esta vista)",
+        ),
+        FontId::proportional(12.0),
+        Color32::from_gray(140),
+    );
+    labels.reserve(caption);
     // The body goes first: drawn to scale it would hide the reference lines.
     central_body(&scene, &mut labels, solution, layers.labels);
     if layers.reference {
@@ -162,11 +180,16 @@ fn central_body(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution,
     }
     cross(scene.painter, focus, 3.0, Color32::WHITE);
     if labels {
-        let mut text = format!("{} (focus)", solution.body_name);
+        let lang = scene.lang;
+        let mut text = format!(
+            "{} ({})",
+            lang.term(solution.body_name),
+            lang.pick("focus", "foco")
+        );
         if solution.body_radius.is_none() {
-            text.push_str(", size unknown");
+            text.push_str(lang.pick(", size unknown", ", tamaño desconocido"));
         } else if enlarged {
-            text.push_str(", marker not to scale");
+            text.push_str(lang.pick(", marker not to scale", ", marca fuera de escala"));
         }
         labels_out.add(Priority::Body, focus, Vec2::new(0.0, 12.0), text, TEXT);
     }
@@ -225,7 +248,13 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
         } else {
             Vec2::new(8.0, 10.0)
         };
-        labels_out.add(Priority::Reference, middle, offset, "centre", REFERENCE);
+        labels_out.add(
+            Priority::Reference,
+            middle,
+            offset,
+            scene.lang.pick("centre", "centro"),
+            REFERENCE,
+        );
     }
 
     if e < 1.0 {
@@ -240,7 +269,7 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
                     Priority::Reference,
                     empty,
                     Vec2::new(0.0, 12.0),
-                    "empty focus",
+                    scene.lang.pick("empty focus", "foco vacío"),
                     REFERENCE,
                 );
             }
@@ -381,7 +410,7 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
             Priority::Spacecraft,
             at,
             outward * 14.0,
-            "Spacecraft",
+            scene.lang.pick("Spacecraft", "Nave"),
             SPACECRAFT,
         );
     }

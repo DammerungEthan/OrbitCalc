@@ -1,5 +1,6 @@
 //! User input for one orbit and everything derived from it.
 
+use crate::i18n::Lang;
 use crate::physics::anomalies::{
     eccentric_from_true, hyperbolic_from_true, mean_from_eccentric, mean_from_hyperbolic,
 };
@@ -75,10 +76,124 @@ pub enum Field {
     SpacecraftMass,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+/// What is wrong with an input; turned into text by [`InputError::message`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ErrorKind {
+    NotANumber,
+    ParabolaSize,
+    EllipseAxisSign,
+    HyperbolaAxisSign,
+    SizeNotPositive,
+    InclinationRange,
+    /// Largest |ν| an open orbit approaches, degrees.
+    UnreachableAnomaly {
+        limit_deg: f64,
+    },
+    Physics(OrbitError),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct InputError {
     pub field: Field,
-    pub message: String,
+    pub kind: ErrorKind,
+}
+
+impl InputError {
+    fn new(field: Field, kind: ErrorKind) -> Self {
+        Self { field, kind }
+    }
+
+    /// Text shown to the user, in display units.
+    pub fn message(&self, lang: Lang) -> String {
+        let text = |en: &'static str, es: &'static str| lang.pick(en, es).to_owned();
+        match self.kind {
+            ErrorKind::NotANumber => text(
+                "Enter a finite number, using . as the decimal separator.",
+                "Escribe un número finito, con . como separador decimal.",
+            ),
+            ErrorKind::ParabolaSize => text(
+                "A parabola (e = 1) has no semi-major axis: define the size by periapsis distance.",
+                "Una parábola (e = 1) no tiene semieje mayor: define el tamaño por el periapsis.",
+            ),
+            ErrorKind::EllipseAxisSign => text(
+                "The semi-major axis of an ellipse (e < 1) must be greater than zero.",
+                "El semieje mayor de una elipse (e < 1) debe ser mayor que cero.",
+            ),
+            ErrorKind::HyperbolaAxisSign => text(
+                "The semi-major axis of a hyperbola (e > 1) is negative by convention.",
+                "El semieje mayor de una hipérbola (e > 1) es negativo por convención.",
+            ),
+            ErrorKind::SizeNotPositive => text(
+                "The size of the orbit must be greater than zero.",
+                "El tamaño de la órbita debe ser mayor que cero.",
+            ),
+            ErrorKind::InclinationRange => text(
+                "Inclination must be between 0° and 180°.",
+                "La inclinación debe estar entre 0° y 180°.",
+            ),
+            ErrorKind::UnreachableAnomaly { limit_deg } => match lang {
+                Lang::En => format!(
+                    "This open orbit only reaches true anomalies strictly between \
+                     −{limit_deg:.4}° and +{limit_deg:.4}°."
+                ),
+                Lang::Es => format!(
+                    "Esta órbita abierta solo alcanza anomalías verdaderas entre \
+                     −{limit_deg:.4}° y +{limit_deg:.4}°, sin incluirlas."
+                ),
+            },
+            ErrorKind::Physics(error) => capitalize(&physics_message(lang, error)),
+        }
+    }
+}
+
+fn capitalize(message: &str) -> String {
+    let mut chars = message.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
+}
+
+/// The library's errors in the user's language. Only those an [`OrbitInput`]
+/// can produce are translated.
+fn physics_message(lang: Lang, error: OrbitError) -> String {
+    if lang == Lang::En {
+        return error.to_string();
+    }
+    match error {
+        OrbitError::NotFinite { name } => format!("{} debe ser un número finito", lang.term(name)),
+        OrbitError::NotPositive { name, value } => {
+            format!(
+                "{} debe ser mayor que cero (valor: {value})",
+                lang.term(name)
+            )
+        }
+        OrbitError::NegativeEccentricity(e) => {
+            format!("la excentricidad no puede ser negativa (valor: {e})")
+        }
+        OrbitError::NearParabolic(e) => format!(
+            "la excentricidad {e} está demasiado cerca de 1 para calcularse con fiabilidad: \
+             usa exactamente 1 para una parábola"
+        ),
+        OrbitError::Overflow { name } => format!(
+            "{} queda fuera del rango de los números de doble precisión",
+            lang.term(name)
+        ),
+        OrbitError::NoConvergence => "la ecuación de Kepler no convergió".into(),
+        other => other.to_string(),
+    }
+}
+
+fn at(field: Field) -> impl Fn(OrbitError) -> InputError {
+    move |error| InputError::new(field, ErrorKind::Physics(error))
+}
+
+fn require_finite(field: Field, value: f64) -> Result<f64, InputError> {
+    if value.is_finite() {
+        Ok(value)
+    } else {
+        Err(InputError::new(field, ErrorKind::NotANumber))
+    }
 }
 
 /// Values as the user edits them: km, degrees, kg.
@@ -159,34 +274,6 @@ impl Solution {
     }
 }
 
-impl InputError {
-    /// `message` is shown to the user, so it starts with a capital.
-    fn new(field: Field, message: impl Into<String>) -> Self {
-        let message = message.into();
-        let mut chars = message.chars();
-        let message = match chars.next() {
-            Some(first) => first.to_uppercase().chain(chars).collect(),
-            None => message,
-        };
-        Self { field, message }
-    }
-}
-
-fn at(field: Field) -> impl Fn(OrbitError) -> InputError {
-    move |error| InputError::new(field, error.to_string())
-}
-
-fn require_finite(field: Field, value: f64) -> Result<f64, InputError> {
-    if value.is_finite() {
-        Ok(value)
-    } else {
-        Err(InputError {
-            field,
-            message: "Enter a finite number, using . as the decimal separator.".into(),
-        })
-    }
-}
-
 impl OrbitInput {
     /// Validates the orbit shape (size and eccentricity only).
     pub fn shape(&self) -> Result<OrbitShape, InputError> {
@@ -197,32 +284,21 @@ impl OrbitInput {
             SizeKind::Periapsis => OrbitShape::from_periapsis(size, e),
         };
         result.map_err(|error| {
-            let (field, message) = match error {
+            let physics = ErrorKind::Physics(error);
+            let (field, kind) = match error {
                 OrbitError::NegativeEccentricity(_) | OrbitError::NearParabolic(_) => {
-                    (Field::Eccentricity, error.to_string())
+                    (Field::Eccentricity, physics)
                 }
-                OrbitError::ParabolaNeedsPeriapsis => (
-                    Field::Size,
-                    "A parabola (e = 1) has no semi-major axis: define the size by \
-                     periapsis distance."
-                        .into(),
-                ),
-                OrbitError::SemiMajorAxisSign { .. } if e < 1.0 => (
-                    Field::Size,
-                    "The semi-major axis of an ellipse (e < 1) must be greater than zero.".into(),
-                ),
-                OrbitError::SemiMajorAxisSign { .. } => (
-                    Field::Size,
-                    "The semi-major axis of a hyperbola (e > 1) is negative by convention.".into(),
-                ),
+                OrbitError::ParabolaNeedsPeriapsis => (Field::Size, ErrorKind::ParabolaSize),
+                OrbitError::SemiMajorAxisSign { .. } if e < 1.0 => {
+                    (Field::Size, ErrorKind::EllipseAxisSign)
+                }
+                OrbitError::SemiMajorAxisSign { .. } => (Field::Size, ErrorKind::HyperbolaAxisSign),
                 // The library reports metres; the user typed kilometres.
-                OrbitError::NotPositive { .. } => (
-                    Field::Size,
-                    "The size of the orbit must be greater than zero.".into(),
-                ),
-                _ => (Field::Size, error.to_string()),
+                OrbitError::NotPositive { .. } => (Field::Size, ErrorKind::SizeNotPositive),
+                _ => (Field::Size, physics),
             };
-            InputError::new(field, message)
+            InputError::new(field, kind)
         })
     }
 
@@ -249,23 +325,20 @@ impl OrbitInput {
 
         let inclination = require_finite(Field::Inclination, self.inclination_deg)?;
         if !(0.0..=180.0).contains(&inclination) {
-            return Err(InputError {
-                field: Field::Inclination,
-                message: "Inclination must be between 0° and 180°.".into(),
-            });
+            return Err(InputError::new(
+                Field::Inclination,
+                ErrorKind::InclinationRange,
+            ));
         }
         let raan = require_finite(Field::Raan, self.raan_deg)?;
         let argp = require_finite(Field::ArgumentOfPeriapsis, self.argument_of_periapsis_deg)?;
         let nu = require_finite(Field::TrueAnomaly, self.true_anomaly_deg)?.to_radians();
         let nu = shape.normalize_true_anomaly(nu).map_err(|_| {
-            let limit = shape.true_anomaly_limit().unwrap_or_default().to_degrees();
-            InputError {
-                field: Field::TrueAnomaly,
-                message: format!(
-                    "This open orbit only reaches true anomalies strictly between \
-                     −{limit:.4}° and +{limit:.4}°."
-                ),
-            }
+            let limit_deg = shape.true_anomaly_limit().unwrap_or_default().to_degrees();
+            InputError::new(
+                Field::TrueAnomaly,
+                ErrorKind::UnreachableAnomaly { limit_deg },
+            )
         })?;
         let elements = KeplerianElements::new(
             shape,

@@ -5,7 +5,8 @@ mod camera;
 mod curve;
 mod orbit_renderer;
 
-use eframe::egui::{self, Align2, Color32, FontId, Sense, Vec2};
+use eframe::egui::{self, Color32, FontId, Sense, Vec2};
+use orbitcalc::i18n::Lang;
 use orbitcalc::models::{InputError, Solution};
 
 use camera::Camera;
@@ -22,27 +23,47 @@ pub struct View {
 }
 
 impl View {
-    pub fn show(&mut self, ui: &mut egui::Ui, solved: &Result<Solution, InputError>) {
+    pub fn show(&mut self, ui: &mut egui::Ui, lang: Lang, solved: &Result<Solution, InputError>) {
         let mut button_zoom = 1.0;
         ui.horizontal_wrapped(|ui| {
-            if ui.button(" − ").on_hover_text("Zoom out").clicked() {
+            if ui
+                .button(" − ")
+                .on_hover_text(lang.pick("Zoom out", "Alejar"))
+                .clicked()
+            {
                 button_zoom = 1.0 / ZOOM_STEP;
             }
-            if ui.button(" + ").on_hover_text("Zoom in").clicked() {
+            if ui
+                .button(" + ")
+                .on_hover_text(lang.pick("Zoom in", "Acercar"))
+                .clicked()
+            {
                 button_zoom = ZOOM_STEP;
             }
             if ui
-                .button("Reset view")
-                .on_hover_text("Fit the orbit again (or double-click)")
+                .button(lang.pick("Reset view", "Reencuadrar"))
+                .on_hover_text(lang.pick(
+                    "Fit the orbit again (or double-click)",
+                    "Ajustar la órbita otra vez (o doble clic)",
+                ))
                 .clicked()
             {
                 self.camera.auto_fit = true;
             }
             ui.separator();
-            ui.checkbox(&mut self.layers.reference, "Reference lines");
-            ui.checkbox(&mut self.layers.labels, "Labels");
-            ui.checkbox(&mut self.layers.radius_vector, "Radius vector");
-            ui.checkbox(&mut self.layers.velocity, "Velocity");
+            ui.checkbox(
+                &mut self.layers.reference,
+                lang.pick("Reference lines", "Líneas de referencia"),
+            );
+            ui.checkbox(&mut self.layers.labels, lang.pick("Labels", "Etiquetas"));
+            ui.checkbox(
+                &mut self.layers.radius_vector,
+                lang.pick("Radius vector", "Radio vector"),
+            );
+            ui.checkbox(
+                &mut self.layers.velocity,
+                lang.pick("Velocity", "Velocidad"),
+            );
         });
 
         let size = ui.available_size().max(Vec2::splat(50.0));
@@ -54,7 +75,11 @@ impl View {
             Ok(solution) => solution,
             Err(error) => {
                 let galley = painter.layout(
-                    format!("No orbit to draw.\n{}", error.message),
+                    format!(
+                        "{}\n{}",
+                        lang.pick("No orbit to draw.", "No hay órbita que dibujar."),
+                        error.message(lang)
+                    ),
                     FontId::proportional(14.0),
                     ui.visuals().error_fg_color,
                     canvas.width() - 24.0,
@@ -78,13 +103,6 @@ impl View {
             self.camera.zoom(factor, pointer, canvas);
         }
 
-        orbit_renderer::draw(&painter, canvas, self.camera, solution, self.layers);
-        painter.text(
-            canvas.left_top() + Vec2::new(10.0, 8.0),
-            Align2::LEFT_TOP,
-            "Orbital plane (i, Ω, ω do not change this view)",
-            FontId::proportional(12.0),
-            Color32::from_gray(140),
-        );
+        orbit_renderer::draw(&painter, canvas, self.camera, lang, solution, self.layers);
     }
 }

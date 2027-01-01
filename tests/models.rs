@@ -1,6 +1,7 @@
 //! The application model: display units in, SI results and messages out.
 
 use approx::assert_relative_eq;
+use orbitcalc::i18n::{Lang, spanish};
 use orbitcalc::models::*;
 use orbitcalc::physics::BodyId;
 
@@ -90,7 +91,7 @@ fn errors_point_at_the_offending_field() {
     ];
     for (input, field) in cases {
         let error = input.solve().unwrap_err();
-        assert_eq!(error.field, field, "{}", error.message);
+        assert_eq!(error.field, field, "{:?}", error.kind);
     }
     let retrograde = OrbitInput {
         inclination_deg: 180.0,
@@ -250,8 +251,49 @@ fn messages_use_display_units_and_start_with_a_capital() {
         },
     ];
     for input in bad {
-        let message = input.solve().unwrap_err().message;
-        assert!(message.starts_with(char::is_uppercase), "{message}");
-        assert!(!message.contains("-1000"), "metres leaked: {message}");
+        let error = input.solve().unwrap_err();
+        for lang in Lang::ALL {
+            let message = error.message(lang);
+            assert!(message.starts_with(char::is_uppercase), "{message}");
+            assert!(!message.contains("-1000"), "metres leaked: {message}");
+        }
+        assert_ne!(error.message(Lang::En), error.message(Lang::Es));
+    }
+}
+
+#[test]
+fn every_model_name_has_a_spanish_translation() {
+    for body in &orbitcalc::physics::celestial_bodies::BODIES {
+        assert!(spanish(body.name).is_some(), "{}", body.name);
+    }
+    for (e, size_kind) in [
+        (0.3, SizeKind::Periapsis),
+        (1.0, SizeKind::Periapsis),
+        (1.6, SizeKind::Periapsis),
+    ] {
+        let input = OrbitInput {
+            size_kind,
+            eccentricity: e,
+            ..OrbitInput::default()
+        };
+        for group in calculations(&input.solve().unwrap()) {
+            assert!(spanish(group.title).is_some(), "{}", group.title);
+            for c in &group.entries {
+                assert!(spanish(c.name).is_some(), "{}", c.name);
+                if c.formula.contains("not defined") {
+                    assert!(spanish(c.formula).is_some(), "{}", c.formula);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn language_is_chosen_from_the_locale() {
+    assert_eq!(Lang::from_locale("es_PE.UTF-8"), Some(Lang::Es));
+    assert_eq!(Lang::from_locale("en_US"), Some(Lang::En));
+    assert_eq!(Lang::from_locale("fr_FR"), None);
+    for lang in Lang::ALL {
+        assert_eq!(Lang::from_locale(lang.code()), Some(lang));
     }
 }

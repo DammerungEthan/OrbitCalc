@@ -14,13 +14,20 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View) {
                 ui.add_space(6.0);
                 widgets::body_selector(ui, state);
                 ui.separator();
-                ui.strong("Orbital elements");
+                ui.strong(state.lang.pick("Orbital elements", "Elementos orbitales"));
                 widgets::element_fields(ui, state, false);
                 ui.add_space(6.0);
-                ui.label("Move the spacecraft (ν)");
+                ui.label(
+                    state
+                        .lang
+                        .pick("Move the spacecraft (ν)", "Mover la nave (ν)"),
+                );
                 widgets::true_anomaly_slider(ui, state);
                 ui.add_space(6.0);
-                if ui.button("Reset parameters").clicked() {
+                let reset = state
+                    .lang
+                    .pick("Reset parameters", "Restablecer parámetros");
+                if ui.button(reset).clicked() {
                     state.input = Default::default();
                 }
             });
@@ -33,11 +40,11 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View) {
                 .auto_shrink(false)
                 .show(ui, |ui| {
                     ui.add_space(6.0);
-                    ui.strong("Results");
+                    ui.strong(state.lang.pick("Results", "Resultados"));
                     widgets::summary(ui, state);
                     ui.add_space(6.0);
                     widgets::warnings(ui, state);
                 });
         });
-    egui::CentralPanel::default().show(ui, |ui| view.show(ui, &state.solved));
+    egui::CentralPanel::default().show(ui, |ui| view.show(ui, state.lang, &state.solved));
 }
