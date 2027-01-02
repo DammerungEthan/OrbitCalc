@@ -114,6 +114,8 @@ struct Session {
     /// The pinned orbit as the text of an orbit file; empty if none.
     pinned: String,
     appearance: Appearance,
+    /// Questions of the lessons answered right.
+    solved: std::collections::BTreeSet<String>,
 }
 
 /// Theme, colours and size of the interface.
@@ -168,6 +170,7 @@ pub struct OrbitApp {
     view: View,
     forecast: ui::predictions::Forecast,
     maneuvers: ui::maneuvers::Maneuvers,
+    learn: ui::learn::Learn,
     challenges: ui::challenges::Challenges,
     exercises: ui::exercises::Exercises,
     settings_open: bool,
@@ -211,6 +214,7 @@ impl OrbitApp {
             view,
             forecast: Default::default(),
             maneuvers: Default::default(),
+            learn: ui::learn::Learn::new(session.solved),
             challenges: Default::default(),
             exercises: Default::default(),
             settings_open: false,
@@ -250,6 +254,7 @@ impl OrbitApp {
                 .and_then(|input| export_orbit(&input).ok())
                 .unwrap_or_default(),
             appearance: self.appearance,
+            solved: self.learn.solved.clone(),
         };
         serde_json::to_string(&session).unwrap_or_default()
     }
@@ -302,6 +307,7 @@ impl eframe::App for OrbitApp {
                     self.view.fit();
                 }
             }
+            Page::Learn => ui::learn::show(ui, lang, &mut self.learn),
             Page::Challenges => ui::challenges::show(ui, lang, &mut self.challenges),
             Page::Exercises => ui::exercises::show(ui, lang, &mut self.exercises),
             Page::ReferenceData => ui::reference_data::show(ui, lang),

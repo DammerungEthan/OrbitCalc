@@ -1,7 +1,7 @@
 # OrbitCalc: guía para agentes
 
 Calculadora y visualizador de órbitas keplerianas en Rust (`eframe`/`egui`).
-Versión 0.4. Estado detallado en `PROJECT_STATUS.md`.
+Versión 0.5. Estado detallado en `PROJECT_STATUS.md`.
 
 ## Comandos
 
@@ -23,6 +23,9 @@ código de salida; usa `set -o pipefail` antes de encadenar un commit.
 - Las órbitas se guardan como `(p, e)`; `a < 0` en hipérbolas.
 - Todo texto visible va en inglés y español (`Lang::pick`, o `Lang::term` para
   nombres de `models/`; un test exige la traducción).
+- Las lecciones van en `content/<es|en>/`, no en el catálogo: español e inglés con
+  la misma forma (lo exige un test); en portugués se muestran en inglés. Sus
+  cifras son huecos `@{nombre}` calculados en `models/lesson.rs`.
 - Los errores llegan a la interfaz como `ErrorKind`, nunca como frases fijas.
 - La geometría se dibuja desde las ecuaciones exactas, sin perspectiva.
 - En reposo la aplicación no redibuja. Solo la animación pide más fotogramas.
@@ -209,6 +212,26 @@ referencia* (Predicciones). G5 reutiliza la *órbita fantasma* (fase B).
 
 **Fuera de esta fase:** satélites artificiales (TLE de CelesTrak), que necesitan
 el modelo SGP4, y el cálculo propio de perturbaciones (fase F).
+
+### Fases H, I y J: aprender, cohetería y retos (propuesta)
+
+Pedidas y aprobadas por el usuario el 2027-01-01. Hechos H1 y H2; **no seguir con
+H3 sin su visto bueno a la lección piloto.** Detalle, fuentes, licencias y orden en [`docs/PROPUESTA.md`](docs/PROPUESTA.md).
+
+| Fase | Contenido |
+|---|---|
+| H: Aprender | Lecciones por módulos casi desde cero, con deducciones, figuras interactivas y preguntas. |
+| I: Cohetería | Simulador de ascenso de masa puntual: etapas, atmósfera 1976, guiado y pérdidas, verificado con el caso 17 de NESC. |
+| J: Retos | Niveles, progreso, pistas, medallas y familias nuevas. |
+
+**Reglas legales** (pedidas por el usuario el 2027-01-01):
+
+- Nada ajeno sin licencia que lo permita. OpenStax no se copia ni se enlaza.
+- No escribir «según la NASA» ni usar sus logotipos; los datos se citan por
+  servicio o informe. No versionar los datos de NESC.
+- Al cambiar dependencias, ejecutar `python3 -I scripts/licenses.py` (la CI lo
+  comprueba). Todo programa distribuido lleva esos avisos.
+- El simulador de ascenso no incluye nada de apuntado ni guiado de armas.
 
 ## Orden recomendado
 

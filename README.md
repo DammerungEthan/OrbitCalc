@@ -53,7 +53,8 @@ around.
 | **Animation** | The spacecraft moves in orbital time, from real time to ×10 000 000. |
 | **Real objects** | Follow asteroids from JPL data and compare their published path with the two-body prediction. |
 | **Predictions** | State at a future time, next apsides, nodes and impact, when an altitude is reached, and a CSV table. |
-| **Ground track** | The path over a turning planet or the Moon. |
+| **Ground track** | The path over a turning planet or the Moon, and its passes over a point on the ground. |
+| **Learn** | Lessons with derivations, figures and questions; so far one pilot lesson, on the rocket equation. |
 | **Beyond two bodies** | J2 drift, atmospheric decay, Lagrange points and transfers between planets, each apart and with its limits stated. |
 | **Calculations** | Every result with its formula and the values that went into it. |
 | **Save and share** | The last orbit and view are restored; orbits export to and import from JSON. |
@@ -255,3 +256,8 @@ Help is welcome, with or without an AI assistant. Start with
 [Apache 2.0](LICENSE). If you redistribute OrbitCalc, or something built from
 it, keep the credits in [NOTICE](NOTICE) where your users or readers can see
 them. Versions up to 0.4.0 were released under the MIT license.
+
+The libraries, fonts and data that OrbitCalc includes keep their own licenses:
+[THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt). OrbitCalc is developed with
+AI assistance and is not affiliated with or endorsed by NASA, JPL, Caltech or
+the authors of the works it cites.

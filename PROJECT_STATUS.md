@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Version 0.4.0.** Phases A to G of the plan are done, except hands-on testing
+**Version 0.5.0.** Phases A to G of the plan are done, except hands-on testing
 on Windows and Wayland.
 
 ## Completed
@@ -65,14 +65,30 @@ on Windows and Wayland.
   `models/jpl.rs`, `ui/lab/`, `net.rs`), with recorded JPL answers in
   `tests/data/`; dated predictions.
 
-- After 0.4.0, not released: the predicted position can be marked on the
+- 0.5.0: the predicted position can be marked on the
   drawing; keys for what is dragged (`models::nudge`); labels keep off lines and
   markers where they can; the drawing can be saved as PNG; passes over a point
   on the ground (`physics/ground_track.rs`, `tests/passes.rs`). The passes are
   checked against a separate script and the in-view time of Larson & Wertz
   §5.3, quoted from memory: check it against the book.
 
+- Learn page, first step of phase H (`docs/PROPUESTA.md`): lesson format
+  (`models/lesson.rs`), formula subset and drawing (`models/formula.rs`,
+  `visualization/math.rs`), one pilot lesson on the rocket equation in
+  `content/`, and solved questions remembered. The lesson is marked unreviewed;
+  its reading references (book chapters) were written from memory.
+
+- Legal review (2027-01-01, not by a lawyer): third-party notices
+  (`scripts/licenses.py`, shown in Settings and packaged), contact in the
+  User-Agent sent to JPL, non-affiliation and AI notices, no OpenStax.
+
 ## Pending
+
+- The binaries of releases 0.2.0 to 0.4.0 lacked the third-party notices and
+  were removed when 0.5.0 was published.
+- Other programs are also called OrbitCalc; no registration was found in a web
+  search, which is not a trademark search.
+- The maintainer has to approve the pilot lesson before more are written.
 
 - The web version has been tried in Firefox only.
 - The Portuguese text has not been reviewed by a native speaker.
@@ -107,7 +123,7 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-122 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+130 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task

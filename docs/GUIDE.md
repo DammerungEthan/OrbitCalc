@@ -268,6 +268,14 @@ circular orbits in the same plane, and loads the burns for you.
 your burns. *Exercises* are questions generated from a number: the same number
 gives the same exercise and key on any computer. An answer within 0.5 % counts.
 
+## Learn
+
+The **Learn** page teaches by modules. Each lesson has a derivation that unfolds,
+a worked example, a figure with controls and questions; the questions you solve
+are remembered. So far there is one lesson, on the rocket equation. A lesson
+marked as not reviewed has not been checked by a person. In Portuguese the
+lessons are shown in English.
+
 ## Step by step, codes and reports
 
 - *Step by step*, on the Calculations page, shows each formula with your numbers

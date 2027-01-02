@@ -34,6 +34,9 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
       - run: cargo build --release
+      - name: Check that the third-party notices are current
+        if: runner.os == 'Linux'
+        run: python3 -I scripts/licenses.py --check
       - name: Check that the web version builds
         if: runner.os == 'Linux'
         run: |

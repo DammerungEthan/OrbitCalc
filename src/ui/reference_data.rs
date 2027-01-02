@@ -63,7 +63,7 @@ pub fn show(ui: &mut egui::Ui, lang: Lang) {
 
 fn source_link(ui: &mut egui::Ui, lang: Lang, url: &str) {
     let name = if url.contains("nssdc") {
-        "NASA NSSDC"
+        "NSSDC"
     } else if url.contains("sats") {
         lang.pick("JPL satellites", "JPL satélites")
     } else if url.contains("planets") {

@@ -176,7 +176,7 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, lab: &mut Lab) {
         let (first, last) = loaded.near.span();
         ui.heading(&loaded.near.target);
         ui.weak(format!(
-            "NASA/JPL Horizons · {} {} · {} {} – {} (TDB)",
+            "JPL Horizons · {} {} · {} {} – {} (TDB)",
             lang.pick("computed", "calculada el"),
             loaded.near.retrieved,
             lang.pick("table", "tabla"),

@@ -8,6 +8,7 @@ pub mod exercises;
 pub mod files;
 pub mod ground_track;
 pub mod lab;
+pub mod learn;
 pub mod maneuvers;
 pub mod navigation;
 pub mod parameters;
@@ -27,6 +28,7 @@ pub enum Page {
     Predictions,
     GroundTrack,
     Maneuvers,
+    Learn,
     Challenges,
     Exercises,
     Advanced,
@@ -36,13 +38,14 @@ pub enum Page {
 
 impl Page {
     /// In the order of the navigation bar.
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Simulator,
         Self::Parameters,
         Self::Calculations,
         Self::Predictions,
         Self::GroundTrack,
         Self::Maneuvers,
+        Self::Learn,
         Self::Challenges,
         Self::Exercises,
         Self::Advanced,
@@ -58,6 +61,7 @@ impl Page {
             Self::Predictions => lang.pick("Predictions", "Predicciones"),
             Self::GroundTrack => lang.pick("Ground track", "Traza"),
             Self::Maneuvers => lang.pick("Maneuvers", "Maniobras"),
+            Self::Learn => lang.pick("Learn", "Aprender"),
             Self::Challenges => lang.pick("Challenges", "Retos"),
             Self::Exercises => lang.pick("Exercises", "Ejercicios"),
             Self::Advanced => lang.pick("Advanced physics", "Física avanzada"),

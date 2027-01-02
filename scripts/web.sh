@@ -8,5 +8,5 @@ cargo build --release --locked --target wasm32-unknown-unknown
 rm -rf dist/web
 wasm-bindgen --target web --no-typescript --out-dir dist/web \
     target/wasm32-unknown-unknown/release/orbitcalc.wasm
-cp web/index.html dist/web/
+cp web/index.html LICENSE NOTICE THIRD_PARTY_LICENSES.txt dist/web/
 ls -l dist/web

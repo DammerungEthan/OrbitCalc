@@ -24,10 +24,10 @@ impl Exercise {
 }
 
 /// SplitMix64: small, and fixed forever, so seeds keep their exercises.
-struct Random(u64);
+pub(super) struct Random(pub(super) u64);
 
 impl Random {
-    fn next(&mut self) -> u64 {
+    pub(super) fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -36,7 +36,7 @@ impl Random {
     }
 
     /// One of `low, low + step, …, low + (count − 1)·step`.
-    fn pick(&mut self, low: u32, step: u32, count: u32) -> f64 {
+    pub(super) fn pick(&mut self, low: u32, step: u32, count: u32) -> f64 {
         let index = (self.next() % u64::from(count)) as u32;
         f64::from(low + step * index)
     }

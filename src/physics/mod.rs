@@ -35,6 +35,7 @@ pub mod orbital_period;
 pub mod orbital_velocity;
 pub mod orientation;
 pub mod representations;
+pub mod rocket;
 pub mod state_vector;
 pub mod three_body;
 pub mod time;

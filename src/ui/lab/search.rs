@@ -271,7 +271,7 @@ impl Finder {
         });
         if let Some(asked) = self.asked {
             ui.weak(format!(
-                "{} {asked} UTC · NASA/JPL CNEOS",
+                "{} {asked} UTC · JPL CNEOS",
                 lang.pick("Asked on", "Consultado el")
             ));
         }
@@ -342,7 +342,7 @@ impl Finder {
                 format_number(object.inclination)
             ));
             ui.weak(format!(
-                "{} {:04}-{:02}-{:02} (TDB) · NASA/JPL SBDB",
+                "{} {:04}-{:02}-{:02} (TDB) · JPL SBDB",
                 lang.pick(
                     "Heliocentric elements, epoch",
                     "Elementos heliocéntricos, época"

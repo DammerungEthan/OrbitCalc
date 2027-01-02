@@ -123,4 +123,37 @@ fn about(ui: &mut egui::Ui, lang: Lang) {
         "For education. Not for mission planning. Apache 2.0 license.",
         "Con fines educativos. No sirve para planificar misiones. Licencia Apache 2.0.",
     ));
+    ui.label(lang.pick(
+        "Developed with AI assistance. Not affiliated with, sponsored or endorsed by \
+         NASA, JPL, Caltech or the authors of the works it cites.",
+        "Desarrollado con ayuda de IA. Sin afiliación, patrocinio ni respaldo de NASA, \
+         JPL, Caltech ni de los autores de las obras que cita.",
+    ));
+    licenses(ui, lang);
+}
+
+/// The notices that must travel with every copy of the program, so that a lone
+/// executable carries them.
+fn licenses(ui: &mut egui::Ui, lang: Lang) {
+    const TEXTS: [&str; 3] = [
+        include_str!("../../NOTICE"),
+        include_str!("../../LICENSE"),
+        include_str!("../../THIRD_PARTY_LICENSES.txt"),
+    ];
+    let title = lang.pick("Licences", "Licencias");
+    ui.collapsing(title, |ui| {
+        let lines: Vec<&str> = TEXTS.iter().flat_map(|text| text.lines()).collect();
+        let height = ui.text_style_height(&egui::TextStyle::Small);
+        egui::ScrollArea::both().max_height(140.0).show_rows(
+            ui,
+            height,
+            lines.len(),
+            |ui, shown| {
+                for line in &lines[shown] {
+                    let text = egui::RichText::new(*line).small().monospace();
+                    ui.add(egui::Label::new(text).extend());
+                }
+            },
+        );
+    });
 }

@@ -6,6 +6,7 @@ mod camera3d;
 pub mod chart;
 mod curve;
 mod gesture;
+pub mod math;
 mod orbit_renderer;
 pub mod palette;
 mod plan;

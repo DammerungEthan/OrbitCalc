@@ -40,7 +40,14 @@ fn get(url: &str) -> Result<String, NetError> {
     };
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(90)))
-        .user_agent(concat!("OrbitCalc/", env!("CARGO_PKG_VERSION")))
+        // JPL's fair use policy asks for name, version and a way to get in touch.
+        .user_agent(concat!(
+            "OrbitCalc/",
+            env!("CARGO_PKG_VERSION"),
+            " (+",
+            env!("CARGO_PKG_REPOSITORY"),
+            ")"
+        ))
         .build()
         .into();
     let mut response = agent.get(url).call().map_err(failed)?;

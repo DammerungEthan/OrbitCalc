@@ -36,6 +36,9 @@ app=$work/OrbitCalc.AppDir
 install -Dm755 "$binary" "$app/usr/bin/orbitcalc"
 install -Dm644 LICENSE "$app/usr/share/licenses/orbitcalc/LICENSE"
 install -Dm644 NOTICE "$app/usr/share/licenses/orbitcalc/NOTICE"
+install -Dm644 THIRD_PARTY_LICENSES.txt "$app/usr/share/licenses/orbitcalc/THIRD_PARTY_LICENSES.txt"
+install -Dm644 packaging/third_party/APPIMAGE-RUNTIME.txt \
+    "$app/usr/share/licenses/appimage-runtime/NOTICE"
 install -Dm644 "$here/orbitcalc.desktop" "$app/usr/share/applications/orbitcalc.desktop"
 install -Dm644 "$here/orbitcalc.svg" "$app/usr/share/icons/hicolor/scalable/apps/orbitcalc.svg"
 cp "$here/orbitcalc.desktop" "$here/orbitcalc.svg" "$app/"
@@ -44,6 +47,10 @@ ln -s orbitcalc.svg "$app/.DirIcon"
 # Loaded at run time on X11; bundled only as a fallback for systems without it.
 for lib in libxkbcommon.so.0 libxkbcommon-x11.so.0; do
     install -Dm644 "/usr/lib/x86_64-linux-gnu/$lib" "$app/usr/lib/$lib"
+done
+# Their notices go with them.
+for package in libxkbcommon0 libxkbcommon-x11-0; do
+    install -Dm644 "/usr/share/doc/$package/copyright" "$app/usr/share/licenses/$package/copyright"
 done
 cat > "$app/AppRun" <<'RUN'
 #!/bin/sh

@@ -276,6 +276,13 @@ programa comprueba tus maniobras. Los *ejercicios* salen de un número: el mismo
 número da el mismo ejercicio y la misma clave en cualquier equipo. Vale una
 respuesta con un error menor del 0.5 %.
 
+## Aprender
+
+La página **Aprender** enseña por módulos. Cada lección tiene una deducción
+plegable, un ejemplo resuelto, una figura con controles y preguntas; las que
+resuelves se recuerdan. Por ahora hay una lección, sobre la ecuación del cohete.
+Una lección marcada como sin revisar no la ha comprobado una persona.
+
 ## Paso a paso, códigos e informes
 
 - *Paso a paso*, en la página de Cálculos, muestra cada fórmula con tus números
