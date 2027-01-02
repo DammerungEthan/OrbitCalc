@@ -2,19 +2,29 @@
 
 use crate::physics::KeplerianElements;
 
-use super::orbit::{ErrorKind, Field, InputError, OrbitInput, SizeKind};
+use super::orbit::{ErrorKind, Field, InputError, OrbitInput, SizeKind, Solution};
 
 /// The orbit that results from giving the spacecraft a new velocity, `[x, y]`
 /// in m/s in the perifocal frame of its present orbit. The position, the
 /// central body and the spacecraft mass stay as they are.
 pub fn launch(input: &OrbitInput, velocity: [f64; 2]) -> Result<OrbitInput, InputError> {
     let solution = input.solve()?;
+    let velocity = solution.elements.orientation().to_reference(velocity);
+    with_velocity(input, &solution, velocity)
+}
+
+/// As [`launch`], with the velocity in the reference frame.
+pub(super) fn with_velocity(
+    input: &OrbitInput,
+    solution: &Solution,
+    velocity: [f64; 3],
+) -> Result<OrbitInput, InputError> {
     let fail = |error| InputError {
         field: Field::Size,
         kind: ErrorKind::Physics(error),
     };
     let mut state = solution.elements.state_vector(solution.mu).map_err(fail)?;
-    state.velocity = solution.elements.orientation().to_reference(velocity);
+    state.velocity = velocity;
     let elements = KeplerianElements::from_state_vector(solution.mu, state).map_err(fail)?;
 
     let shape = elements.shape();

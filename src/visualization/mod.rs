@@ -4,7 +4,7 @@ mod annotations;
 mod camera;
 mod camera3d;
 mod curve;
-mod launch;
+mod gesture;
 mod orbit_renderer;
 mod renderer3d;
 mod spaces;
@@ -16,7 +16,8 @@ use serde::{Deserialize, Serialize};
 
 use camera::Camera;
 use camera3d::{Camera3, Preset};
-use launch::Launcher;
+pub use gesture::Edit;
+use gesture::Gesture;
 use orbit_renderer::{Aim, Layers, Others};
 
 /// Zoom factor of the toolbar buttons.
@@ -30,7 +31,7 @@ pub struct View {
     camera: Camera,
     layers: Layers,
     spaces: Spaces,
-    launcher: Launcher,
+    gesture: Gesture,
 }
 
 /// The extra representations shown under the orbit; hidden at first.
@@ -81,13 +82,12 @@ impl View {
         self.camera3.fit();
     }
 
-    /// Whether the user is aiming a launch.
-    pub fn is_launching(&self) -> bool {
-        self.launcher.holds_pointer()
+    /// Whether the user is holding a point of the drawing.
+    pub fn is_dragging(&self) -> bool {
+        self.gesture.holds_pointer()
     }
 
-    /// Draws the view. Returns the orbit the user launched, on the frame the
-    /// arrow is released.
+    /// Draws the view. Returns the orbit as changed by hand, if it was.
     pub fn show(
         &mut self,
         ui: &mut egui::Ui,
@@ -95,7 +95,7 @@ impl View {
         input: &OrbitInput,
         solved: &Result<Solution, InputError>,
         ghost: Option<&Solution>,
-    ) -> Option<OrbitInput> {
+    ) -> Option<Edit> {
         let mut button_zoom = 1.0;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.three_d, false, "2D")
@@ -189,7 +189,7 @@ impl View {
                 );
                 let corner = canvas.center() - galley.size() / 2.0;
                 painter.galley(corner, galley, ui.visuals().error_fg_color);
-                self.launcher = Launcher::Idle;
+                self.gesture.reset();
                 return None;
             }
         };
@@ -204,9 +204,9 @@ impl View {
             self.reset();
         }
 
-        let mut launched = None;
+        let mut edit = None;
         if self.three_d {
-            self.launcher = Launcher::Idle;
+            self.gesture.reset();
             self.camera3.frame(
                 ghost
                     .map_or(0.0, renderer3d::framing_radius)
@@ -237,15 +237,17 @@ impl View {
         } else {
             self.camera
                 .frame(orbit_renderer::bounds(solution, ghost), canvas);
-            // Only a visible arrow can be grabbed.
-            let shot = if self.layers.velocity {
-                self.launcher
-                    .update(ui, &response, self.camera, lang, input, solution)
-            } else {
-                self.launcher = Launcher::Idle;
-                None
-            };
-            if !self.launcher.holds_pointer() && shot.is_none() {
+            let outcome = self.gesture.update(
+                ui,
+                &response,
+                &mut self.camera,
+                lang,
+                input,
+                solution,
+                // Only a visible arrow can be grabbed.
+                self.layers.velocity,
+            );
+            if !self.gesture.holds_pointer() && !response.drag_stopped() {
                 self.camera.pan(response.drag_delta());
             }
             self.camera.zoom(button_zoom, canvas.center(), canvas);
@@ -260,27 +262,23 @@ impl View {
                 solution,
                 &Others {
                     ghost,
-                    aim: shot.as_ref().filter(|shot| !shot.released).map(|shot| Aim {
+                    aim: outcome.shot.as_ref().map(|shot| Aim {
                         arrow: shot.arrow,
-                        text: shot.text.clone(),
-                        result: shot.outcome.as_ref().map(|(_, result)| result),
+                        result: shot.result.as_ref(),
                     }),
+                    caption: outcome.text.as_deref(),
                 },
                 self.layers,
             );
-            if let Some(shot) = shot.filter(|shot| shot.released)
-                && let Some((new, _)) = shot.outcome
-            {
-                // The new orbit is drawn turned to its own periapsis: fit it.
-                self.camera.auto_fit = true;
-                launched = Some(new);
+            edit = outcome.edit;
+            if edit.is_some_and(|edit| edit.finished) {
                 ui.ctx().request_repaint();
             }
         }
         if below > 0.0 {
             show_spaces(ui, lang, solution, self.spaces, below);
         }
-        launched
+        edit
     }
 
     fn reset(&mut self) {

@@ -19,6 +19,32 @@ pub struct Calculation {
     /// `None` when the quantity does not exist for this kind of orbit.
     pub result: Option<f64>,
     pub unit: &'static str,
+    /// The right-hand side of the formula, with `{symbol}` where each input
+    /// goes. Empty when there is nothing to substitute.
+    pub template: &'static str,
+}
+
+impl Calculation {
+    /// The formula with the numbers and units put in, each written by
+    /// `number`. `None` when there is no result to arrive at.
+    pub fn substituted(&self, number: impl Fn(f64) -> String) -> Option<String> {
+        if self.template.is_empty() || self.result.is_none() {
+            return None;
+        }
+        let mut text = self.template.to_owned();
+        for input in &self.inputs {
+            let value = format!("{} {}", number(input.value), input.unit);
+            let value = value.trim_end();
+            // Degrees and pure numbers need no brackets.
+            let value = if input.value < 0.0 {
+                format!("({value})")
+            } else {
+                value.to_owned()
+            };
+            text = text.replace(&format!("{{{}}}", input.symbol), &value);
+        }
+        Some(text)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -41,6 +67,7 @@ fn calc(
     inputs: &[Quantity],
     result: Option<f64>,
     unit: &'static str,
+    template: &'static str,
 ) -> Calculation {
     Calculation {
         name,
@@ -48,6 +75,7 @@ fn calc(
         inputs: inputs.to_vec(),
         result,
         unit,
+        template,
     }
 }
 
@@ -80,6 +108,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                     &[rp, e],
                     Some(p.value),
                     "km",
+                    "{rp}·(1 + {e})",
                 )
             } else {
                 calc(
@@ -88,23 +117,33 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                     &[a, e],
                     Some(p.value),
                     "km",
+                    "{a}·(1 − {e}²)",
                 )
             },
-            calc("Semi-major axis", "a = p / (1 − e²)", &[p, e], a_km, "km"),
+            calc(
+                "Semi-major axis",
+                "a = p / (1 − e²)",
+                &[p, e],
+                a_km,
+                "km",
+                "{p} / (1 − {e}²)",
+            ),
             calc(
                 "Semi-minor axis",
                 "b = p / √|1 − e²|",
                 &[p, e],
                 shape.semi_minor_axis().map(km),
                 "km",
+                "{p} / √|1 − {e}²|",
             ),
-            calc("Eccentricity", "e", &[], Some(e.value), ""),
+            calc("Eccentricity", "e", &[], Some(e.value), "", ""),
             calc(
                 "Periapsis distance",
                 "rp = p / (1 + e)",
                 &[p, e],
                 Some(km(shape.periapsis())),
                 "km",
+                "{p} / (1 + {e})",
             ),
             calc(
                 "Apoapsis distance",
@@ -112,6 +151,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[p, e],
                 shape.apoapsis().map(km),
                 "km",
+                "{p} / (1 − {e})",
             ),
             calc(
                 "Radius",
@@ -119,6 +159,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[p, e, nu],
                 Some(r.value),
                 "km",
+                "{p} / (1 + {e}·cos {ν})",
             ),
         ],
     };
@@ -132,6 +173,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[mu, r, a],
                 Some(s.speed / 1e3),
                 "km/s",
+                "√({μ}·(2/{r} − 1/{a}))",
             ),
             calc(
                 "Circular velocity at r",
@@ -139,6 +181,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[mu, r],
                 Some(s.circular_speed / 1e3),
                 "km/s",
+                "√({μ} / {r})",
             ),
             calc(
                 "Escape velocity at r",
@@ -146,6 +189,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[mu, r],
                 Some(s.escape_speed / 1e3),
                 "km/s",
+                "√(2·{μ} / {r})",
             ),
             calc(
                 "Flight path angle",
@@ -153,6 +197,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[e, nu],
                 Some(s.flight_path_angle.to_degrees()),
                 "°",
+                "atan2({e}·sin {ν}, 1 + {e}·cos {ν})",
             ),
             calc(
                 "Specific orbital energy",
@@ -160,6 +205,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[mu, a],
                 Some(eps.value),
                 "MJ/kg",
+                "−{μ} / (2·{a})",
             ),
             calc(
                 "Specific angular momentum",
@@ -167,6 +213,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[mu, p],
                 Some(h.value),
                 "km²/s",
+                "√({μ}·{p})",
             ),
             calc(
                 "Total orbital energy",
@@ -174,6 +221,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[m, eps],
                 Some(s.spacecraft.total_energy),
                 "J",
+                "{m}·{ε}·10^6",
             ),
             calc(
                 "Orbital angular momentum",
@@ -181,6 +229,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[m, h],
                 Some(s.spacecraft.angular_momentum),
                 "kg·m²/s",
+                "{m}·{h}·10^6",
             ),
         ],
     };
@@ -190,6 +239,22 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
         x if x < 1.0 => "n = √(μ/a³)",
         x if x > 1.0 => "n = √(μ/|a|³)",
         _ => "n = 2√(μ/p³)",
+    };
+    let n_template = match shape.eccentricity() {
+        x if x < 1.0 => "√({μ} / ({a})³)",
+        x if x > 1.0 => "√({μ} / |{a}|³)",
+        _ => "2·√({μ} / ({p})³)",
+    };
+    let (anomaly_template, mean_template) = match shape.eccentricity() {
+        x if x < 1.0 => (
+            "2·atan(√((1 − {e}) / (1 + {e}))·tan({ν}/2))",
+            "E − {e}·sin E, E(e = {e}, ν = {ν})",
+        ),
+        x if x > 1.0 => (
+            "2·atanh(√(({e} − 1) / ({e} + 1))·tan({ν}/2))",
+            "{e}·sinh H − H, H(e = {e}, ν = {ν})",
+        ),
+        _ => ("", "D + D³/3, D = tan({ν}/2), e = {e}"),
     };
     let (anomaly_name, anomaly_formula, mean_formula) = if elliptic {
         (
@@ -228,13 +293,21 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
     let timing = CalculationGroup {
         title: "Orbital timing",
         entries: vec![
-            calc("Orbital period", "T = 2π√(a³/μ)", &[a, mu], s.period, "s"),
+            calc(
+                "Orbital period",
+                "T = 2π√(a³/μ)",
+                &[a, mu],
+                s.period,
+                "s",
+                "2π·√(({a})³ / {μ})",
+            ),
             calc(
                 "Mean motion",
                 n_formula,
-                &[mu, a, p],
+                &[mu, if shape.eccentricity() == 1.0 { p } else { a }],
                 Some(n.value),
                 "rad/s",
+                n_template,
             ),
             calc(
                 anomaly_name,
@@ -242,6 +315,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[e, nu],
                 anomaly,
                 anomaly_unit,
+                anomaly_template,
             ),
             calc(
                 "Mean anomaly",
@@ -249,6 +323,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[e, nu],
                 Some(mean),
                 mean_unit,
+                mean_template,
             ),
             calc(
                 "Time since periapsis",
@@ -256,6 +331,7 @@ pub fn calculations(s: &Solution) -> Vec<CalculationGroup> {
                 &[q("M", s.mean_anomaly, m_unit), n],
                 Some(s.time_since_periapsis),
                 "s",
+                "{M} / {n}",
             ),
         ],
     };

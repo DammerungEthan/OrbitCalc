@@ -36,19 +36,19 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
                     state.input = Default::default();
                     state.playback = None;
                 }
-                if let Some(before) = state.before_launch() {
-                    let undo = state.lang.pick("Undo launch", "Deshacer lanzamiento");
+                if let Some(before) = state.before_gesture() {
+                    let undo = state.lang.pick("Undo drag", "Deshacer arrastre");
                     if ui.button(undo).clicked() {
                         state.input = before;
-                        state.launch = None;
+                        state.gesture = None;
                         state.playback = None;
                         view.fit();
                     }
                 }
             });
         });
-    // The spacecraft must hold still while it is being aimed.
-    if view.is_launching() {
+    // The spacecraft must hold still while the drawing is being dragged.
+    if view.is_dragging() {
         state.playback = None;
     }
     state.refresh();
@@ -72,10 +72,12 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
         });
     egui::CentralPanel::default().show(ui, |ui| {
         let ghost = state.pinned.as_ref();
-        if let Some(new) = view.show(ui, state.lang, &state.input, &state.solved, ghost) {
-            state.launch = Some((state.input, new));
-            state.input = new;
+        if let Some(edit) = view.show(ui, state.lang, &state.input, &state.solved, ghost) {
+            state.input = edit.new;
             state.playback = None;
+            if edit.finished {
+                state.gesture = Some((edit.before, edit.new));
+            }
         }
     });
 }

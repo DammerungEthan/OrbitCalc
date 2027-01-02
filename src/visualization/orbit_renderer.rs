@@ -160,14 +160,14 @@ fn caption_text(lang: Lang, solution: &Solution, ghost: Option<&Solution>) -> St
 pub struct Others<'a> {
     pub ghost: Option<&'a Solution>,
     pub aim: Option<Aim<'a>>,
+    /// Replaces the caption while the orbit is being changed by hand.
+    pub caption: Option<&'a str>,
 }
 
 /// A launch being aimed: the arrow under the pointer and what it leads to.
 pub struct Aim<'a> {
     /// Screen vector from the spacecraft to the tip of the arrow.
     pub arrow: Vec2,
-    /// Lines that say what is being changed and what comes out.
-    pub text: String,
     pub result: Option<&'a Solution>,
 }
 
@@ -219,7 +219,11 @@ pub fn draw(
     others: &Others<'_>,
     mut layers: Layers,
 ) {
-    let Others { ghost, aim } = others;
+    let Others {
+        ghost,
+        aim,
+        caption,
+    } = others;
     let (ghost, aim) = (*ghost, aim.as_ref());
     // The aimed arrow takes the place of the present one, and the sectors would
     // bury the preview.
@@ -253,10 +257,7 @@ pub fn draw(
     let caption = painter.text(
         canvas.left_top() + Vec2::new(10.0, 8.0),
         Align2::LEFT_TOP,
-        aim.map_or_else(
-            || caption_text(lang, solution, ghost),
-            |aim| aim.text.clone(),
-        ),
+        caption.map_or_else(|| caption_text(lang, solution, ghost), str::to_owned),
         FontId::proportional(12.0),
         Color32::from_gray(140),
     );
