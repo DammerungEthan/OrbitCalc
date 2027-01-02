@@ -123,12 +123,11 @@ fn caption_text(lang: Lang, solution: &Solution, ghost: Option<&Solution>) -> St
     let tilt = compare(ghost, solution).plane_angle.to_degrees();
     let mut text = if tilt > 1e-4 {
         let tilt = format!("{tilt:.1}");
-        match lang {
-            Lang::En => format!("Orbital plane; pinned orbit tilted {tilt}°, seen in projection"),
-            Lang::Es => {
-                format!("Plano orbital; la fijada está inclinada {tilt}° y se ve proyectada")
-            }
-        }
+        lang.fill(
+            "Orbital plane; pinned orbit tilted {tilt}°, seen in projection",
+            "Plano orbital; la fijada está inclinada {tilt}° y se ve proyectada",
+            &[("tilt", &tilt.to_string())],
+        )
     } else {
         lang.pick(
             "Orbital plane, shared with the pinned orbit",
@@ -138,10 +137,11 @@ fn caption_text(lang: Lang, solution: &Solution, ghost: Option<&Solution>) -> St
     };
     if ghost.body_name != solution.body_name {
         let body = lang.term(ghost.body_name);
-        text.push_str(&match lang {
-            Lang::En => format!(" (around {body})"),
-            Lang::Es => format!(" (alrededor de: {body})"),
-        });
+        text.push_str(&lang.fill(
+            " (around {body})",
+            " (alrededor de: {body})",
+            &[("body", body)],
+        ));
     }
     text
 }

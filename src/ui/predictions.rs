@@ -237,10 +237,7 @@ fn event_name(lang: Lang, kind: EventKind) -> &'static str {
         EventKind::Descending => ("On the way down", "Bajando"),
         EventKind::Impact => ("IMPACT", "IMPACTO"),
     };
-    match lang {
-        Lang::En => en,
-        Lang::Es => es,
-    }
+    lang.pick(en, es)
 }
 
 fn event_grid(ui: &mut egui::Ui, lang: Lang, id: &str, list: &[Event]) {

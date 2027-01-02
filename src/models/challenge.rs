@@ -53,69 +53,48 @@ impl Challenge {
             Self::Equator => ("Down to the equator", "Baja al ecuador"),
             Self::Home => ("Come home", "Vuelve a casa"),
         };
-        match lang {
-            Lang::En => en,
-            Lang::Es => es,
-        }
+        lang.pick(en, es)
     }
 
     pub fn description(self, lang: Lang) -> String {
         let budget = self.budget();
         let (en, es) = match self {
             Self::Geostationary => (
-                format!(
-                    "From a circular equatorial orbit 300 km up, end in a circular orbit of \
-                     radius {GEO_KM} km (±{NEAR_KM} km, e < 0.002) with at most {budget} m/s."
-                ),
-                format!(
-                    "Desde una órbita circular ecuatorial a 300 km, termina en una órbita \
+                "From a circular equatorial orbit 300 km up, end in a circular orbit of \
+                     radius {GEO_KM} km (±{NEAR_KM} km, e < 0.002) with at most {budget} m/s.",
+                "Desde una órbita circular ecuatorial a 300 km, termina en una órbita \
                      circular de radio {GEO_KM} km (±{NEAR_KM} km, e < 0.002) con {budget} m/s \
-                     como máximo."
-                ),
+                     como máximo.",
             ),
             Self::Intercept => (
-                format!(
-                    "Change the orbit so that it passes within {NEAR_KM} km of the marked point: \
-                     15000 km from the centre, 135° ahead of you. At most {budget} m/s."
-                ),
-                format!(
-                    "Cambia la órbita para que pase a menos de {NEAR_KM} km del punto marcado: a \
-                     15000 km del centro, 135° por delante de ti. Como máximo, {budget} m/s."
-                ),
+                "Change the orbit so that it passes within {NEAR_KM} km of the marked point: \
+                     15000 km from the centre, 135° ahead of you. At most {budget} m/s.",
+                "Cambia la órbita para que pase a menos de {NEAR_KM} km del punto marcado: a \
+                     15000 km del centro, 135° por delante de ti. Como máximo, {budget} m/s.",
             ),
             Self::Escape => (
-                format!("From 300 km up, get onto an open orbit with at most {budget} m/s."),
-                format!(
-                    "Desde 300 km de altitud, pasa a una órbita abierta con {budget} m/s como \
-                     máximo."
-                ),
+                "From 300 km up, get onto an open orbit with at most {budget} m/s.",
+                "Desde 300 km de altitud, pasa a una órbita abierta con {budget} m/s como \
+                     máximo.",
             ),
             Self::Equator => (
-                format!(
-                    "You are at geostationary distance, inclined 28.5°, at the ascending node. \
-                     End circular (e < 0.002) and equatorial (i < 0.1°) with at most {budget} m/s."
-                ),
-                format!(
-                    "Estás a la distancia geoestacionaria, con 28.5° de inclinación, en el nodo \
+                "You are at geostationary distance, inclined 28.5°, at the ascending node. \
+                     End circular (e < 0.002) and equatorial (i < 0.1°) with at most {budget} m/s.",
+                "Estás a la distancia geoestacionaria, con 28.5° de inclinación, en el nodo \
                      ascendente. Termina en órbita circular (e < 0.002) y ecuatorial (i < 0.1°) \
-                     con {budget} m/s como máximo."
-                ),
+                     con {budget} m/s como máximo.",
             ),
             Self::Home => (
-                format!(
-                    "From a circular orbit 800 km up, lower the perigee to 100 km altitude or \
-                     less with at most {budget} m/s."
-                ),
-                format!(
-                    "Desde una órbita circular a 800 km, baja el perigeo a 100 km de altitud o \
-                     menos con {budget} m/s como máximo."
-                ),
+                "From a circular orbit 800 km up, lower the perigee to 100 km altitude or \
+                     less with at most {budget} m/s.",
+                "Desde una órbita circular a 800 km, baja el perigeo a 100 km de altitud o \
+                     menos con {budget} m/s como máximo.",
             ),
         };
-        match lang {
-            Lang::En => en,
-            Lang::Es => es,
-        }
+        lang.pick(en, es)
+            .replace("{budget}", &budget.to_string())
+            .replace("{GEO_KM}", &GEO_KM.to_string())
+            .replace("{NEAR_KM}", &NEAR_KM.to_string())
     }
 
     /// The largest total `Δv` allowed, m/s.

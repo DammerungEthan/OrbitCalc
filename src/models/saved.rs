@@ -30,14 +30,16 @@ pub enum FileError {
 impl FileError {
     pub fn message(&self, lang: Lang) -> String {
         match *self {
-            Self::Malformed { line } => match lang {
-                Lang::En => format!("This is not an OrbitCalc orbit file (line {line})."),
-                Lang::Es => format!("No es un archivo de órbita de OrbitCalc (línea {line})."),
-            },
-            Self::Version(version) => match lang {
-                Lang::En => format!("Orbit file version {version} is not supported."),
-                Lang::Es => format!("La versión {version} de archivo de órbita no es compatible."),
-            },
+            Self::Malformed { line } => lang.fill(
+                "This is not an OrbitCalc orbit file (line {line}).",
+                "No es un archivo de órbita de OrbitCalc (línea {line}).",
+                &[("line", &line.to_string())],
+            ),
+            Self::Version(version) => lang.fill(
+                "Orbit file version {version} is not supported.",
+                "La versión {version} de archivo de órbita no es compatible.",
+                &[("version", &version.to_string())],
+            ),
             Self::Orbit(error) => format!(
                 "{} {}",
                 lang.pick(

@@ -135,16 +135,13 @@ impl InputError {
                 "Inclination must be between 0° and 180°.",
                 "La inclinación debe estar entre 0° y 180°.",
             ),
-            ErrorKind::UnreachableAnomaly { limit_deg } => match lang {
-                Lang::En => format!(
-                    "This open orbit only reaches true anomalies strictly between \
-                     −{limit_deg:.4}° and +{limit_deg:.4}°."
-                ),
-                Lang::Es => format!(
-                    "Esta órbita abierta solo alcanza anomalías verdaderas entre \
-                     −{limit_deg:.4}° y +{limit_deg:.4}°, sin incluirlas."
-                ),
-            },
+            ErrorKind::UnreachableAnomaly { limit_deg } => lang.fill(
+                "This open orbit only reaches true anomalies strictly between \
+                     −{limit_deg}° and +{limit_deg}°.",
+                "Esta órbita abierta solo alcanza anomalías verdaderas entre \
+                     −{limit_deg}° y +{limit_deg}°, sin incluirlas.",
+                &[("limit_deg", &format!("{limit_deg:.4}"))],
+            ),
             ErrorKind::Physics(error) => capitalize(&physics_message(lang, error)),
         }
     }
@@ -165,30 +162,57 @@ fn physics_message(lang: Lang, error: OrbitError) -> String {
         return error.to_string();
     }
     match error {
-        OrbitError::NotFinite { name } => format!("{} debe ser un número finito", lang.term(name)),
-        OrbitError::NotPositive { name, value } => {
-            format!(
-                "{} debe ser mayor que cero (valor: {value})",
-                lang.term(name)
-            )
-        }
-        OrbitError::NegativeEccentricity(e) => {
-            format!("la excentricidad no puede ser negativa (valor: {e})")
-        }
-        OrbitError::NearParabolic(e) => format!(
+        OrbitError::NotFinite { name } => lang.fill(
+            "{name} must be a finite number",
+            "{name} debe ser un número finito",
+            &[("name", lang.term(name))],
+        ),
+        OrbitError::NotPositive { name, value } => lang.fill(
+            "{name} must be greater than zero (value: {value})",
+            "{name} debe ser mayor que cero (valor: {value})",
+            &[("name", lang.term(name)), ("value", &value.to_string())],
+        ),
+        OrbitError::NegativeEccentricity(e) => lang.fill(
+            "eccentricity cannot be negative (value: {e})",
+            "la excentricidad no puede ser negativa (valor: {e})",
+            &[("e", &e.to_string())],
+        ),
+        OrbitError::NearParabolic(e) => lang.fill(
+            "eccentricity {e} is too close to 1 to be computed reliably: use exactly 1 for a \
+             parabola",
             "la excentricidad {e} está demasiado cerca de 1 para calcularse con fiabilidad: \
-             usa exactamente 1 para una parábola"
+             usa exactamente 1 para una parábola",
+            &[("e", &e.to_string())],
         ),
-        OrbitError::Overflow { name } => format!(
-            "{} queda fuera del rango de los números de doble precisión",
-            lang.term(name)
+        OrbitError::Overflow { name } => lang.fill(
+            "{name} is outside the range of double-precision numbers",
+            "{name} queda fuera del rango de los números de doble precisión",
+            &[("name", lang.term(name))],
         ),
-        OrbitError::Rectilinear => {
-            "un movimiento en línea recta hacia el cuerpo central no define una órbita".into()
-        }
-        OrbitError::NoTransfer => "ninguna órbita une esas dos posiciones en ese tiempo".into(),
-        OrbitError::EllipticOnly(_) => "solo está definido para órbitas elípticas".into(),
-        OrbitError::NoConvergence => "la ecuación de Kepler no convergió".into(),
+        OrbitError::Rectilinear => lang
+            .pick(
+                "motion straight towards the central body does not define an orbit",
+                "un movimiento en línea recta hacia el cuerpo central no define una órbita",
+            )
+            .into(),
+        OrbitError::NoTransfer => lang
+            .pick(
+                "no single orbit joins these two positions in that time",
+                "ninguna órbita une esas dos posiciones en ese tiempo",
+            )
+            .into(),
+        OrbitError::EllipticOnly(_) => lang
+            .pick(
+                "only defined for elliptic orbits",
+                "solo está definido para órbitas elípticas",
+            )
+            .into(),
+        OrbitError::NoConvergence => lang
+            .pick(
+                "Kepler's equation did not converge",
+                "la ecuación de Kepler no convergió",
+            )
+            .into(),
         other => other.to_string(),
     }
 }

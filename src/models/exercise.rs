@@ -48,29 +48,26 @@ pub fn exercise(seed: u64, lang: Lang) -> Exercise {
     // km and km³/s².
     let mu = earth.mu / 1e9;
     let radius = earth.radius / 1e3;
-    let given = match lang {
-        Lang::En => format!("Earth: μ = {mu:.4} km³/s², radius {radius:.4} km."),
-        Lang::Es => format!("Tierra: μ = {mu:.4} km³/s², radio {radius:.4} km."),
-    };
-    let t = |en: String, es: String| match lang {
-        Lang::En => en,
-        Lang::Es => es,
-    };
+    let given = lang.fill(
+        "Earth: μ = {mu} km³/s², radius {radius} km.",
+        "Tierra: μ = {mu} km³/s², radio {radius} km.",
+        &[
+            ("mu", &format!("{mu:.4}")),
+            ("radius", &format!("{radius:.4}")),
+        ],
+    );
     match random.next() % 4 {
         0 => {
             let altitude = random.pick(300, 50, 35);
             let r = radius + altitude;
             let minutes = 2.0 * PI * (r * r * r / mu).sqrt() / 60.0;
             Exercise {
-                question: t(
-                    format!(
-                        "A satellite is in a circular orbit {altitude} km above the Earth. \
-                         What is its period, in minutes? {given}"
-                    ),
-                    format!(
-                        "Un satélite sigue una órbita circular a {altitude} km sobre la Tierra. \
-                         ¿Cuál es su periodo, en minutos? {given}"
-                    ),
+                question: lang.fill(
+                    "A satellite is in a circular orbit {altitude} km above the Earth. \
+                         What is its period, in minutes? {given}",
+                    "Un satélite sigue una órbita circular a {altitude} km sobre la Tierra. \
+                         ¿Cuál es su periodo, en minutos? {given}",
+                    &[("altitude", &altitude.to_string()), ("given", &given)],
                 ),
                 answer: minutes,
                 unit: "min",
@@ -88,15 +85,16 @@ pub fn exercise(seed: u64, lang: Lang) -> Exercise {
             let a = 0.5 * (rp + ra);
             let speed = (mu * (2.0 / rp - 1.0 / a)).sqrt();
             Exercise {
-                question: t(
-                    format!(
-                        "An orbit has its perigee {low} km and its apogee {high} km above the \
-                         Earth. What is the speed at perigee, in km/s? {given}"
-                    ),
-                    format!(
-                        "Una órbita tiene el perigeo a {low} km y el apogeo a {high} km sobre la \
-                         Tierra. ¿Cuál es la velocidad en el perigeo, en km/s? {given}"
-                    ),
+                question: lang.fill(
+                    "An orbit has its perigee {low} km and its apogee {high} km above the \
+                         Earth. What is the speed at perigee, in km/s? {given}",
+                    "Una órbita tiene el perigeo a {low} km y el apogeo a {high} km sobre la \
+                         Tierra. ¿Cuál es la velocidad en el perigeo, en km/s? {given}",
+                    &[
+                        ("low", &low.to_string()),
+                        ("high", &high.to_string()),
+                        ("given", &given),
+                    ],
                 ),
                 answer: speed,
                 unit: "km/s",
@@ -114,15 +112,16 @@ pub fn exercise(seed: u64, lang: Lang) -> Exercise {
             let e = random.pick(5, 1, highest.saturating_sub(4).max(1)) / 100.0;
             let apogee = a * (1.0 + e) - radius;
             Exercise {
-                question: t(
-                    format!(
-                        "An Earth orbit has a = {a} km and e = {e}. What is the altitude of its \
-                         apogee, in km? {given}"
-                    ),
-                    format!(
-                        "Una órbita terrestre tiene a = {a} km y e = {e}. ¿Cuál es la altitud de \
-                         su apogeo, en km? {given}"
-                    ),
+                question: lang.fill(
+                    "An Earth orbit has a = {a} km and e = {e}. What is the altitude of its \
+                         apogee, in km? {given}",
+                    "Una órbita terrestre tiene a = {a} km y e = {e}. ¿Cuál es la altitud de \
+                         su apogeo, en km? {given}",
+                    &[
+                        ("a", &a.to_string()),
+                        ("e", &e.to_string()),
+                        ("given", &given),
+                    ],
                 ),
                 answer: apogee,
                 unit: "km",
@@ -140,16 +139,13 @@ pub fn exercise(seed: u64, lang: Lang) -> Exercise {
             let transfer = hohmann(mu * 1e9, r1 * 1e3, r2 * 1e3).expect("positive radii");
             let total = transfer.total() / 1e3;
             Exercise {
-                question: t(
-                    format!(
-                        "What total Δv, in km/s, does a Hohmann transfer need from a circular \
-                         orbit {low} km above the Earth to one at {high} km? {given}"
-                    ),
-                    format!(
-                        "¿Qué Δv total, en km/s, necesita una transferencia de Hohmann desde una \
-                         órbita circular a {low} km sobre la Tierra hasta otra a {high} km? {given}"
-                    ),
-                ),
+                question: lang.fill(
+"What total Δv, in km/s, does a Hohmann transfer need from a circular \
+                         orbit {low} km above the Earth to one at {high} km? {given}",
+"¿Qué Δv total, en km/s, necesita una transferencia de Hohmann desde una \
+                         órbita circular a {low} km sobre la Tierra hasta otra a {high} km? {given}",
+&[("low", &low.to_string()), ("high", &high.to_string()), ("given", &given)],
+),
                 answer: total,
                 unit: "km/s",
                 key: vec![

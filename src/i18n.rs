@@ -1,25 +1,35 @@
 //! Interface languages.
 //!
-//! Short interface texts are written in both languages where they are used, with
-//! [`Lang::pick`], so that none can be left untranslated. Names that come from
+//! Short interface texts are written in English and Spanish where they are used,
+//! with [`Lang::pick`]. Further languages are catalogs keyed by the English text,
+//! so adding one does not touch the interface; a test requires every entry. Names that come from
 //! the physics and model layers (bodies, quantities, calculations) are kept in
 //! English there and translated here with [`Lang::term`].
+
+mod pt;
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+pub use pt::PT;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Lang {
     #[default]
     En,
     Es,
+    Pt,
 }
 
 impl Lang {
-    pub const ALL: [Self; 2] = [Self::En, Self::Es];
+    pub const ALL: [Self; 3] = [Self::En, Self::Es, Self::Pt];
 
     /// ISO 639-1 code, used to remember the choice.
     pub fn code(self) -> &'static str {
         match self {
             Self::En => "en",
             Self::Es => "es",
+            Self::Pt => "pt",
         }
     }
 
@@ -34,6 +44,7 @@ impl Lang {
         match self {
             Self::En => "English",
             Self::Es => "Español",
+            Self::Pt => "Português",
         }
     }
 
@@ -41,7 +52,17 @@ impl Lang {
         match self {
             Self::En => english,
             Self::Es => spanish,
+            Self::Pt => portuguese(english).unwrap_or(english),
         }
+    }
+
+    /// [`Lang::pick`] for a sentence with values: each `{name}` of the chosen
+    /// text is replaced.
+    pub fn fill(self, english: &str, spanish: &str, values: &[(&str, &str)]) -> String {
+        values.iter().fold(
+            self.pick(english, spanish).to_owned(),
+            |text, (name, value)| text.replace(&format!("{{{name}}}"), value),
+        )
     }
 
     /// Translates a name from the model layer; unknown ones stay in English.
@@ -49,8 +70,17 @@ impl Lang {
         match self {
             Self::En => english,
             Self::Es => spanish(english).unwrap_or(english),
+            Self::Pt => portuguese(english).unwrap_or(english),
         }
     }
+}
+
+fn portuguese(english: &str) -> Option<&'static str> {
+    static CATALOG: OnceLock<HashMap<&str, &str>> = OnceLock::new();
+    CATALOG
+        .get_or_init(|| PT.iter().copied().collect())
+        .get(english)
+        .copied()
 }
 
 /// Spanish for the English names used by the physics and model layers.

@@ -16,15 +16,12 @@ pub fn warnings(ui: &mut egui::Ui, state: &OrbitState) {
         let body = lang.term(solution.body_name);
         ui.colored_label(
             warn,
-            match lang {
-                Lang::En => format!(
-                    "Periapsis is below the surface of {body}: this trajectory would hit the body."
-                ),
-                Lang::Es => format!(
-                    "El periapsis está bajo la superficie ({body}): la trayectoria chocaría \
-                     con el cuerpo."
-                ),
-            },
+            lang.fill(
+                "Periapsis is below the surface of {body}: this trajectory would hit the body.",
+                "El periapsis está bajo la superficie ({body}): la trayectoria chocaría \
+                     con el cuerpo.",
+                &[("body", body)],
+            ),
         );
     }
     for singularity in solution.elements.singularities() {
@@ -60,10 +57,7 @@ fn kind_name(lang: Lang, kind: ConicKind) -> &'static str {
         ConicKind::Parabolic => ("Parabolic", "Parabólica"),
         ConicKind::Hyperbolic => ("Hyperbolic", "Hiperbólica"),
     };
-    match lang {
-        Lang::En => en,
-        Lang::Es => es,
-    }
+    lang.pick(en, es)
 }
 
 /// The headline results of the current orbit.
@@ -78,10 +72,7 @@ pub fn summary(ui: &mut egui::Ui, state: &OrbitState) {
     };
     let shape = solution.shape();
     let optional = |v: Option<f64>| v.map_or("—".into(), |v| format_number(v / 1e3));
-    let t = |en: &'static str, es: &'static str| match lang {
-        Lang::En => en,
-        Lang::Es => es,
-    };
+    let t = |en: &'static str, es: &'static str| lang.pick(en, es);
     egui::Grid::new("summary")
         .num_columns(3)
         .striped(true)

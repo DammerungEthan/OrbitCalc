@@ -193,29 +193,23 @@ impl Reason {
             ),
             Self::Opened { eccentricity } => {
                 let e = factor(eccentricity);
-                match lang {
-                    Lang::En => format!(
-                        "e is now {e}, not below 1: the orbit is open. The spacecraft does not \
-                         come back, so there is no period."
-                    ),
-                    Lang::Es => format!(
-                        "e ahora vale {e} y no es menor que 1: la órbita es abierta. La nave no \
-                         vuelve, así que no hay periodo."
-                    ),
-                }
+                lang.fill(
+                    "e is now {e}, not below 1: the orbit is open. The spacecraft does not \
+                         come back, so there is no period.",
+                    "e ahora vale {e} y no es menor que 1: la órbita es abierta. La nave no \
+                         vuelve, así que no hay periodo.",
+                    &[("e", &e.to_string())],
+                )
             }
             Self::Closed { eccentricity } => {
                 let e = factor(eccentricity);
-                match lang {
-                    Lang::En => format!(
-                        "e is now {e}, below 1: the spacecraft is bound and repeats the orbit \
-                         every period."
-                    ),
-                    Lang::Es => format!(
-                        "e ahora vale {e}, menor que 1: la nave queda ligada y repite la órbita \
-                         en cada periodo."
-                    ),
-                }
+                lang.fill(
+                    "e is now {e}, below 1: the spacecraft is bound and repeats the orbit \
+                         every period.",
+                    "e ahora vale {e}, menor que 1: la nave queda ligada y repite la órbita \
+                         en cada periodo.",
+                    &[("e", &e.to_string())],
+                )
             }
             Self::Period {
                 axis_factor,
@@ -232,34 +226,31 @@ impl Reason {
                     (true, false) => format!("{a}^1.5"),
                     _ => format!("1 / {mu}^0.5"),
                 };
-                let cause = match (axis_factor != 1.0, mu_factor != 1.0, lang) {
-                    (true, true, Lang::En) => format!("a is ×{a} and μ is ×{mu}"),
-                    (true, true, Lang::Es) => format!("a es ×{a} y μ es ×{mu}"),
-                    (true, false, Lang::En) => format!("a is ×{a}"),
-                    (true, false, Lang::Es) => format!("a es ×{a}"),
-                    (false, _, Lang::En) => format!("μ is ×{mu}"),
-                    (false, _, Lang::Es) => format!("μ es ×{mu}"),
-                };
-                match lang {
-                    Lang::En => {
-                        format!("{cause}, so the period is ×{formula} = ×{t} (T = 2π√(a³/μ)).")
-                    }
-                    Lang::Es => {
-                        format!("{cause}, así que el periodo es ×{formula} = ×{t} (T = 2π√(a³/μ)).")
-                    }
+                let cause = match (axis_factor != 1.0, mu_factor != 1.0) {
+                    (true, true) => lang.pick("a is ×{a} and μ is ×{mu}", "a es ×{a} y μ es ×{mu}"),
+                    (true, false) => lang.pick("a is ×{a}", "a es ×{a}"),
+                    (false, _) => lang.pick("μ is ×{mu}", "μ es ×{mu}"),
                 }
+                .replace("{a}", &a)
+                .replace("{mu}", &mu);
+                lang.fill(
+                    "{cause}, so the period is ×{formula} = ×{t} (T = 2π√(a³/μ)).",
+                    "{cause}, así que el periodo es ×{formula} = ×{t} (T = 2π√(a³/μ)).",
+                    &[
+                        ("cause", &cause.to_string()),
+                        ("formula", &formula.to_string()),
+                        ("t", &t.to_string()),
+                    ],
+                )
             }
             Self::CentralBody { mu_factor } => {
                 let (mu, v) = (factor(mu_factor), factor(mu_factor.sqrt()));
-                match lang {
-                    Lang::En => format!(
-                        "μ is ×{mu}: on an orbit of the same size and shape, every speed is ×{v}."
-                    ),
-                    Lang::Es => format!(
-                        "μ es ×{mu}: en una órbita del mismo tamaño y forma, todas las \
-                         velocidades son ×{v}."
-                    ),
-                }
+                lang.fill(
+                    "μ is ×{mu}: on an orbit of the same size and shape, every speed is ×{v}.",
+                    "μ es ×{mu}: en una órbita del mismo tamaño y forma, todas las \
+                         velocidades son ×{v}.",
+                    &[("mu", &mu.to_string()), ("v", &v.to_string())],
+                )
             }
             Self::PeriapsisHeld { raised: true } => text(
                 "The periapsis stayed put and e grew, so the orbit stretches on the far side.",
@@ -285,24 +276,22 @@ impl Reason {
             ),
             Self::Energy { from, to } => {
                 let (x, y) = (factor_signed(from / 1e6), factor_signed(to / 1e6));
-                match (to > from, lang) {
-                    (true, Lang::En) => format!(
+                let sentence = if to > from {
+                    lang.pick(
                         "The specific energy rose from {x} to {y} MJ/kg: the orbit is less \
-                         tightly bound."
-                    ),
-                    (true, Lang::Es) => format!(
+                         tightly bound.",
                         "La energía específica subió de {x} a {y} MJ/kg: la órbita está menos \
-                         ligada al cuerpo."
-                    ),
-                    (false, Lang::En) => format!(
+                         ligada al cuerpo.",
+                    )
+                } else {
+                    lang.pick(
                         "The specific energy fell from {x} to {y} MJ/kg: the orbit is more \
-                         tightly bound."
-                    ),
-                    (false, Lang::Es) => format!(
+                         tightly bound.",
                         "La energía específica bajó de {x} a {y} MJ/kg: la órbita está más \
-                         ligada al cuerpo."
-                    ),
-                }
+                         ligada al cuerpo.",
+                    )
+                };
+                sentence.replace("{x}", &x).replace("{y}", &y)
             }
             Self::OnlyOrientation => text(
                 "Only the orientation changed (i, Ω, ω): size, shape, period and energy are the \
@@ -320,16 +309,13 @@ impl Reason {
                 speed_factor,
             } => {
                 let (r, v) = (factor(radius_factor), factor(speed_factor));
-                match lang {
-                    Lang::En => format!(
-                        "Another point of the same orbit: r is ×{r} and the speed ×{v}. Closer \
-                         means faster."
-                    ),
-                    Lang::Es => format!(
-                        "Otro punto de la misma órbita: r es ×{r} y la velocidad ×{v}. Más \
-                         cerca, más rápido."
-                    ),
-                }
+                lang.fill(
+                    "Another point of the same orbit: r is ×{r} and the speed ×{v}. Closer \
+                         means faster.",
+                    "Otro punto de la misma órbita: r es ×{r} y la velocidad ×{v}. Más \
+                         cerca, más rápido.",
+                    &[("r", &r.to_string()), ("v", &v.to_string())],
+                )
             }
         }
     }
