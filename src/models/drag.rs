@@ -1,7 +1,9 @@
 //! Reshaping an orbit by moving one of its points.
 
 use crate::physics::OrbitShape;
+use crate::physics::orbital_velocity::velocity_perifocal;
 
+use super::launch::launch;
 use super::orbit::{ErrorKind, Field, InputError, OrbitInput, SizeKind};
 
 /// How close to the focus, as a fraction of the other apsis, and how far, as a
@@ -70,4 +72,48 @@ pub fn drag(input: &OrbitInput, to: Drag) -> Result<OrbitInput, InputError> {
     };
     new.solve()?;
     Ok(new)
+}
+
+/// A small step of one of the draggable points, for the keyboard.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Nudge {
+    /// Change of the periapsis distance, as a fraction of it.
+    Periapsis(f64),
+    /// Change of the apoapsis distance, as a fraction of it.
+    Apoapsis(f64),
+    /// Change of the speed, as a fraction of it, keeping the direction.
+    Speed(f64),
+    /// Turn of the velocity in the orbital plane, radians, positive in the
+    /// direction of motion.
+    Turn(f64),
+}
+
+/// The input after one step. What stays is what stays when dragging the same
+/// point. An open orbit has no apoapsis to move.
+pub fn nudge(input: &OrbitInput, step: Nudge) -> Result<OrbitInput, InputError> {
+    let solution = input.solve()?;
+    let shape = solution.shape();
+    let velocity = || {
+        velocity_perifocal(solution.mu, shape, solution.elements.true_anomaly()).map_err(|error| {
+            InputError {
+                field: Field::Size,
+                kind: ErrorKind::Physics(error),
+            }
+        })
+    };
+    match step {
+        Nudge::Periapsis(fraction) => {
+            drag(input, Drag::Periapsis(shape.periapsis() * (1.0 + fraction)))
+        }
+        Nudge::Apoapsis(fraction) => match shape.apoapsis() {
+            Some(apoapsis) => drag(input, Drag::Apoapsis(apoapsis * (1.0 + fraction))),
+            None => Ok(*input),
+        },
+        Nudge::Speed(fraction) => launch(input, velocity()?.map(|v| v * (1.0 + fraction))),
+        Nudge::Turn(angle) => {
+            let [x, y] = velocity()?;
+            let (sin, cos) = angle.sin_cos();
+            launch(input, [x * cos - y * sin, x * sin + y * cos])
+        }
+    }
 }

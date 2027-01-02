@@ -28,12 +28,65 @@ struct Label {
 pub struct Labels {
     pending: Vec<Label>,
     taken: Vec<Rect>,
+    drawing: Drawing,
+}
+
+/// What is drawn and a label had better not cover: lines and markers.
+#[derive(Default)]
+struct Drawing {
+    segments: Vec<[Pos2; 2]>,
+    markers: Vec<Rect>,
+}
+
+impl Drawing {
+    /// How much of the drawing `area` would hide. A marker counts twice: it is
+    /// small and easily lost.
+    fn covered(&self, area: Rect) -> usize {
+        let lines = self.segments.iter().filter(|s| crosses(area, **s)).count();
+        let markers = self.markers.iter().filter(|m| m.intersects(area)).count();
+        lines + 2 * markers
+    }
+}
+
+/// Whether a segment passes through a rectangle (Liang–Barsky clipping).
+fn crosses(area: Rect, [from, to]: [Pos2; 2]) -> bool {
+    let d = to - from;
+    let (mut enter, mut leave) = (0.0_f32, 1.0_f32);
+    for (p, q) in [
+        (-d.x, from.x - area.left()),
+        (d.x, area.right() - from.x),
+        (-d.y, from.y - area.top()),
+        (d.y, area.bottom() - from.y),
+    ] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return false;
+            }
+        } else if p < 0.0 {
+            enter = enter.max(q / p);
+        } else {
+            leave = leave.min(q / p);
+        }
+    }
+    enter <= leave
 }
 
 impl Labels {
     /// Keeps labels out of an area already in use.
     pub fn reserve(&mut self, area: Rect) {
         self.taken.push(area);
+    }
+
+    /// A line of the drawing, to be left visible where there is room.
+    pub fn avoid_line(&mut self, points: &[Pos2]) {
+        let segments = points.windows(2).map(|pair| [pair[0], pair[1]]);
+        self.drawing.segments.extend(segments);
+    }
+
+    /// A marker of the drawing, `radius` points around `at`.
+    pub fn avoid_marker(&mut self, at: Pos2, radius: f32) {
+        let area = Rect::from_center_size(at, Vec2::splat(2.0 * radius));
+        self.drawing.markers.push(area);
     }
 
     pub fn add(
@@ -60,7 +113,16 @@ impl Labels {
         for label in self.pending {
             let galley =
                 painter.layout_no_wrap(label.text, FontId::proportional(12.5), label.color);
-            if let Some(rect) = place(label.at, label.offset, galley.size(), canvas, &self.taken) {
+            let size = galley.size();
+            let found = place(
+                label.at,
+                label.offset,
+                size,
+                canvas,
+                &self.taken,
+                &self.drawing,
+            );
+            if let Some(rect) = found {
                 self.taken.push(rect);
                 painter.galley(rect.min, galley, label.color);
             }
@@ -68,9 +130,17 @@ impl Labels {
     }
 }
 
-/// First free rectangle for a label of `size`: at `offset` from `at`, else
-/// mirrored around the point, else one line further away.
-fn place(at: Pos2, offset: Vec2, size: Vec2, canvas: Rect, taken: &[Rect]) -> Option<Rect> {
+/// A rectangle for a label of `size`: at `offset` from `at`, else mirrored
+/// around the point, else one line further away. Never over another label; of
+/// those places, the first that covers the least of the drawing.
+fn place(
+    at: Pos2,
+    offset: Vec2,
+    size: Vec2,
+    canvas: Rect,
+    taken: &[Rect],
+    drawing: &Drawing,
+) -> Option<Rect> {
     let mirrors = [
         Vec2::new(1.0, 1.0),
         Vec2::new(1.0, -1.0),
@@ -81,7 +151,7 @@ fn place(at: Pos2, offset: Vec2, size: Vec2, canvas: Rect, taken: &[Rect]) -> Op
     [Vec2::ZERO, line, -line]
         .into_iter()
         .flat_map(|shift| mirrors.map(|mirror| offset * mirror + shift))
-        .find_map(|offset| {
+        .filter_map(|offset| {
             let side = |v: f32| {
                 if v > 4.0 {
                     Align::Min
@@ -103,6 +173,8 @@ fn place(at: Pos2, offset: Vec2, size: Vec2, canvas: Rect, taken: &[Rect]) -> Op
             }
             (!taken.iter().any(|other| other.intersects(rect))).then_some(rect)
         })
+        // The first of equal ones, so a clear first choice ends the search.
+        .min_by_key(|rect| drawing.covered(*rect))
 }
 
 pub fn diamond(painter: &Painter, at: Pos2, size: f32, color: Color32) {
@@ -198,16 +270,62 @@ mod tests {
     fn second_label_at_a_point_moves_out_of_the_way() {
         let at = Pos2::new(200.0, 150.0);
         let offset = Vec2::new(8.0, -8.0);
-        let first = place(at, offset, SIZE, canvas(), &[]).unwrap();
-        let second = place(at, offset, SIZE, canvas(), &[first]).unwrap();
+        let first = place(at, offset, SIZE, canvas(), &[], &Drawing::default()).unwrap();
+        let second = place(at, offset, SIZE, canvas(), &[first], &Drawing::default()).unwrap();
         assert!(!first.intersects(second));
     }
 
     #[test]
     fn label_stays_on_the_canvas_or_is_dropped() {
         let edge = Pos2::new(398.0, 2.0);
-        let rect = place(edge, Vec2::new(8.0, -8.0), SIZE, canvas(), &[]).unwrap();
+        let rect = place(
+            edge,
+            Vec2::new(8.0, -8.0),
+            SIZE,
+            canvas(),
+            &[],
+            &Drawing::default(),
+        )
+        .unwrap();
         assert!(canvas().contains_rect(rect));
-        assert_eq!(place(edge, Vec2::ZERO, SIZE, canvas(), &[canvas()]), None);
+        let full = [canvas()];
+        let none = Drawing::default();
+        assert_eq!(place(edge, Vec2::ZERO, SIZE, canvas(), &full, &none), None);
+    }
+
+    #[test]
+    fn label_moves_off_a_line_when_there_is_room() {
+        let at = Pos2::new(200.0, 150.0);
+        let offset = Vec2::new(8.0, -8.0);
+        let mut drawing = Drawing::default();
+        let clear = place(at, offset, SIZE, canvas(), &[], &drawing).unwrap();
+        // A line through the first choice.
+        let y = clear.center().y;
+        drawing
+            .segments
+            .push([Pos2::new(clear.left(), y), Pos2::new(clear.right(), y)]);
+        let moved = place(at, offset, SIZE, canvas(), &[], &drawing).unwrap();
+        assert_eq!(drawing.covered(moved), 0);
+        // With lines everywhere the label is still shown.
+        for row in 0..300 {
+            let y = row as f32;
+            drawing
+                .segments
+                .push([Pos2::new(0.0, y), Pos2::new(400.0, y)]);
+        }
+        assert!(place(at, offset, SIZE, canvas(), &[], &drawing).is_some());
+    }
+
+    #[test]
+    fn segments_cross_rectangles_only_where_they_do() {
+        let area = Rect::from_min_max(Pos2::new(10.0, 10.0), Pos2::new(20.0, 20.0));
+        let segment = |a: [f32; 2], b: [f32; 2]| [Pos2::from(a), Pos2::from(b)];
+        assert!(crosses(area, segment([0.0, 15.0], [30.0, 15.0])));
+        assert!(crosses(area, segment([12.0, 12.0], [13.0, 13.0])));
+        assert!(crosses(area, segment([0.0, 0.0], [30.0, 30.0])));
+        // Beside it, short of it and past a corner.
+        assert!(!crosses(area, segment([0.0, 25.0], [30.0, 25.0])));
+        assert!(!crosses(area, segment([0.0, 15.0], [9.0, 15.0])));
+        assert!(!crosses(area, segment([0.0, 12.0], [12.0, 0.0])));
     }
 }

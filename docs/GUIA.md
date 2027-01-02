@@ -87,7 +87,8 @@ Mientras no muevas la vista, se ajusta sola a la órbita. Cuando la mueves, la
 escala queda fija, y así puedes comparar dos órbitas cambiando un valor.
 
 Las casillas superiores ocultan líneas de referencia, etiquetas, radio vector o
-velocidad. Si no hay sitio, algunas etiquetas se ocultan solas.
+velocidad. Las etiquetas se apartan de líneas y marcas cuando pueden; la que no
+tiene sitio se oculta sola.
 
 ### Lanzar la nave
 
@@ -115,6 +116,14 @@ También en la vista 2D, arrastra:
 
 El dibujo no cambia de escala mientras arrastras. `Esc` cancela, y *Deshacer
 arrastre* vuelve un cambio atrás. Un círculo no tiene ápsides que agarrar.
+
+### Sin ratón
+
+En el simulador, sin ningún control seleccionado: `Z` `X` bajan o suben el
+periapsis, `C` `V` el apoapsis, `K` `I` lanzan más despacio o más rápido, `J`
+`L` giran la velocidad, coma y punto mueven la nave. Los pasos son de 1 % o 1°,
+diez veces mayores con `Mayús`, y *Deshacer arrastre* deshace toda la serie. La
+lista está en *Teclado*, a la izquierda.
 
 ### Áreas iguales
 
@@ -209,7 +218,8 @@ son fechas de calendario.
 - **¿Dónde estará?** Escribe un tiempo y elige la unidad. *X, Y, Z* y los ángulos
   están en el sistema de referencia de la vista 3D. El *ángulo desde X* no es la
   longitud geográfica: no se tiene en cuenta que el cuerpo gira. *Ver en el
-  simulador* lleva la nave a ese punto.
+  simulador* lleva la nave a ese punto. *Marcar este punto en el dibujo* dibuja
+  ahí un anillo, que va siempre ese tiempo por delante de la nave.
 - **¿Qué ocurrirá?** El próximo periapsis, apoapsis, cruce de nodos e impacto. Si
   hay impacto, no se anuncia nada posterior.
 - **¿Cuándo llegará?** Las próximas veces que cruza una altitud.
@@ -272,7 +282,8 @@ respuesta con un error menor del 0.5 %.
   y unidades puestos.
 - *Compartir…*, en el simulador, da un **código de órbita** de una línea para
   copiar y pegar, y *Exportar informe* escribe un informe en Markdown y una
-  figura SVG junto a la ruta indicada.
+  figura SVG junto a la ruta indicada. *Guardar dibujo (PNG)* guarda la órbita
+  tal como se ve en pantalla.
 
 ## Traza sobre el suelo
 
@@ -281,6 +292,12 @@ nave mientras el cuerpo gira (planetas y la Luna). No hay mapa: el meridiano
 cero se coloca ahora bajo el eje +X, así que importan la forma y el
 desplazamiento entre vueltas, no la longitud absoluta. Una órbita
 geoestacionaria ecuatorial es un punto; una órbita baja se desplaza al oeste.
+
+*Pasos sobre un punto* pide latitud, longitud este y elevación mínima, y lista
+cuándo la nave está a esa altura sobre el horizonte de ese lugar durante el
+tiempo mostrado: cuánto falta para que salga, cuánto dura y cuánto sube. Las
+fechas aparecen si la página de Predicciones tiene una. El cuerpo es una esfera
+sin atmósfera, y la longitud se cuenta desde el meridiano supuesto arriba.
 
 ## Física avanzada
 
@@ -304,8 +321,7 @@ aptos para daltonismo; y tamaño. Sin ratón: `Tab` y `Mayús+Tab` recorren los
 controles; `Ctrl+Re Pág` y `Ctrl+Av Pág` cambian de página. En el simulador,
 sin ningún control seleccionado: `W A S D` mueven o giran la vista, `+` y `−`
 acercan o alejan, `0` encuadra, `P` reproduce, coma y punto mueven la nave.
-Arrastrar elementos de la órbita sigue pidiendo ratón; sus valores se pueden
-escribir en los campos.
+Las teclas que sustituyen al arrastre están en [Sin ratón](#sin-ratón).
 
 ## Versión web
 

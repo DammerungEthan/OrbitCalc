@@ -65,19 +65,26 @@ on Windows and Wayland.
   `models/jpl.rs`, `ui/lab/`, `net.rs`), with recorded JPL answers in
   `tests/data/`; dated predictions.
 
+- After 0.4.0, not released: the predicted position can be marked on the
+  drawing; keys for what is dragged (`models::nudge`); labels keep off lines and
+  markers where they can; the drawing can be saved as PNG; passes over a point
+  on the ground (`physics/ground_track.rs`, `tests/passes.rs`). The passes are
+  checked against a separate script and the in-view time of Larson & Wertz
+  §5.3, quoted from memory: check it against the book.
+
 ## Pending
 
 - The web version has been tried in Firefox only.
 - The Portuguese text has not been reviewed by a native speaker.
-- Dragging on the 2D view has no keyboard equivalent (the fields do).
+- The web build has not been compiled or tried with the changes after 0.4.0.
 - Open the application on Windows and on a Wayland session. The maintainer
   cannot, so reports are requested in [the Windows issue](https://github.com/DammerungEthan/OrbitCalc/issues/1) and
   [the Wayland issue](https://github.com/DammerungEthan/OrbitCalc/issues/2).
 
 ## Known bugs
 
-- Labels can still cross orbit lines and markers; one with no free place is
-  hidden.
+- A label still crosses a line when all its places do; the 3D reference plane,
+  axes and angle arcs are not avoided. One with no free place is hidden.
 
 ## Architecture
 
@@ -101,7 +108,7 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-115 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+122 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task

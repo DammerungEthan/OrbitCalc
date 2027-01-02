@@ -88,3 +88,50 @@ fn straight_up_has_no_orbit() {
     let error = launch(&circle(), [speed(), 0.0]).unwrap_err();
     assert_eq!(error.kind, ErrorKind::Physics(OrbitError::Rectilinear));
 }
+
+#[test]
+fn keyboard_steps_keep_what_dragging_keeps() {
+    use orbitcalc::models::{CentralChoice, Nudge, OrbitInput, SizeKind, nudge};
+    use orbitcalc::physics::BodyId;
+
+    let circle = OrbitInput {
+        central: CentralChoice::Body(BodyId::Earth),
+        size_kind: SizeKind::Periapsis,
+        size_km: 7_000.0,
+        eccentricity: 0.0,
+        true_anomaly_deg: 0.0,
+        ..Default::default()
+    };
+    let apsides = |input: OrbitInput| {
+        let shape = input.solve().unwrap().shape();
+        (shape.periapsis() / 1e3, shape.apoapsis().unwrap() / 1e3)
+    };
+
+    // 1 % faster than circular: this point stays the periapsis, and the
+    // apoapsis is r·k²/(2 − k²) with k = 1.01, whatever μ.
+    let (low, high) = apsides(nudge(&circle, Nudge::Speed(0.01)).unwrap());
+    assert!((low - 7_000.0).abs() < 1e-6);
+    assert!((high - 7_000.0 * 1.0201 / 0.9799).abs() < 1e-6);
+
+    // Raising the apoapsis 10 % leaves the periapsis.
+    let (low, high) = apsides(nudge(&circle, Nudge::Apoapsis(0.1)).unwrap());
+    assert!((low - 7_000.0).abs() < 1e-6 && (high - 7_700.0).abs() < 1e-6);
+
+    // Lowering the periapsis 10 % leaves the apoapsis.
+    let (low, high) = apsides(nudge(&circle, Nudge::Periapsis(-0.1)).unwrap());
+    assert!((low - 6_300.0).abs() < 1e-6 && (high - 7_000.0).abs() < 1e-6);
+
+    // Turning the velocity keeps the energy, so the semi-major axis, and the
+    // eccentricity of a circle's turned velocity is the sine of the angle.
+    let turned = nudge(&circle, Nudge::Turn(10_f64.to_radians())).unwrap();
+    let shape = turned.solve().unwrap().shape();
+    assert!((shape.semi_major_axis().unwrap() / 1e3 - 7_000.0).abs() < 1e-6);
+    assert!((shape.eccentricity() - 10_f64.to_radians().sin()).abs() < 1e-9);
+
+    // An open orbit has no apoapsis: nothing changes.
+    let open = OrbitInput {
+        eccentricity: 1.5,
+        ..circle
+    };
+    assert_eq!(nudge(&open, Nudge::Apoapsis(0.1)).unwrap(), open);
+}

@@ -8,6 +8,8 @@ repository = "https://github.com/DammerungEthan/OrbitCalc"
 
 [dependencies]
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "accesskit", "links", "persistence", "clipboard"] }
+# Already part of eframe; used to save the drawing.
+png = "0.18"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.158", features = ["float_roundtrip"] }
 thiserror = "2"

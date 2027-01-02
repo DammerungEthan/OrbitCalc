@@ -46,7 +46,7 @@ impl Scene<'_> {
     }
 
     /// Draws a curve, fading what the body hides and, if `shade_below`, what is
-    /// under the reference plane.
+    /// under the reference plane. Returns the screen points of the curve.
     pub(super) fn curve(
         &self,
         world: impl Fn(f64) -> Vector,
@@ -54,7 +54,7 @@ impl Scene<'_> {
         to: f64,
         stroke: Stroke,
         shade_below: bool,
-    ) {
+    ) -> Vec<Pos2> {
         let samples = sample(|u| self.at(world(u)), from, to, self.canvas, MAX_SEGMENT);
         let opacity = |u: f64| {
             let p = world(u);
@@ -79,6 +79,7 @@ impl Scene<'_> {
             run.push(pair[1].1);
         }
         self.line(run, stroke, current);
+        samples.into_iter().map(|(_, position)| position).collect()
     }
 
     pub(super) fn line(&self, points: Vec<Pos2>, stroke: Stroke, opacity: Option<f32>) {

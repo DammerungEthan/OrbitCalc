@@ -10,6 +10,7 @@ use orbitcalc::physics::orbital_period::time_from_periapsis;
 use orbitcalc::physics::representations::equal_times;
 use orbitcalc::physics::{ConicKind, OrbitShape, orbital_velocity};
 
+use super::Future;
 use super::annotations::{Labels, Priority, arrow_head, cross, diamond, scale_bar};
 use super::camera::{Bounds, Camera};
 use super::curve::{sample, trace};
@@ -150,6 +151,7 @@ fn caption_text(lang: Lang, solution: &Solution, ghost: Option<&Solution>) -> St
 #[derive(Default)]
 pub struct Others<'a> {
     pub ghost: Option<&'a Solution>,
+    pub future: Option<&'a Future>,
     pub aim: Option<Aim<'a>>,
     /// Replaces the caption while the orbit is being changed by hand.
     pub caption: Option<&'a str>,
@@ -191,9 +193,11 @@ impl Scene<'_> {
         self.camera.to_screen(world, self.canvas)
     }
 
-    fn line(&self, from: [f64; 2], to: [f64; 2]) {
+    fn line(&self, labels: &mut Labels, from: [f64; 2], to: [f64; 2]) {
+        let ends = [self.at(from), self.at(to)];
+        labels.avoid_line(&ends);
         self.painter.extend(Shape::dashed_line(
-            &[self.at(from), self.at(to)],
+            &ends,
             Stroke::new(1.0, colors().reference),
             6.0,
             4.0,
@@ -212,6 +216,7 @@ pub fn draw(
 ) {
     let Others {
         ghost,
+        future,
         aim,
         caption,
     } = others;
@@ -265,21 +270,42 @@ pub fn draw(
     if let Some(ghost) = ghost {
         pinned_orbit(&scene, &mut labels, solution, ghost, layers.labels);
     }
-    orbit_curve(&scene, solution);
+    orbit_curve(&scene, &mut labels, solution);
     apsides(&scene, &mut labels, layers.labels);
     if let Some(aim) = aim {
         if let Some(result) = aim.result {
-            aimed_orbit(&scene, solution, result);
+            aimed_orbit(&scene, &mut labels, solution, result);
         }
         if let Some((at, _)) = velocity_handle(solution, camera, canvas) {
             let tip = at + aim.arrow;
+            labels.avoid_line(&[at, tip]);
             painter.line_segment([at, tip], Stroke::new(2.0, colors().velocity));
             arrow_head(painter, tip, aim.arrow.normalized(), 9.0, colors().velocity);
         }
     }
+    // Under the spacecraft, which it may sit on.
+    if let Some(future) = future {
+        let shape = scene.shape;
+        let u = spacecraft_parameter(shape, future.true_anomaly);
+        let at = scene.at(shape.point_at_parameter(u));
+        future_mark(painter, &mut labels, at, &future.label);
+    }
     spacecraft(&scene, &mut labels, solution, layers);
     scale_bar(painter, &mut labels, canvas, camera.scale(), colors().text);
     labels.draw(painter);
+}
+
+/// A hollow ring: where the spacecraft will be.
+pub fn future_mark(painter: &Painter, labels: &mut Labels, at: Pos2, label: &str) {
+    painter.circle_stroke(at, 7.0, Stroke::new(2.0, colors().spacecraft));
+    labels.avoid_marker(at, 8.0);
+    labels.add(
+        Priority::Apsis,
+        at,
+        Vec2::new(10.0, 12.0),
+        label,
+        colors().spacecraft,
+    );
 }
 
 /// Kepler's second law: sectors of equal time, brighter where the spacecraft is.
@@ -405,6 +431,7 @@ fn pinned_orbit(
     .into_iter()
     .map(|(_, position)| position)
     .collect();
+    labels_out.avoid_line(&points);
     scene.painter.extend(Shape::dashed_line(
         &points,
         Stroke::new(1.5, colors().ghost),
@@ -414,6 +441,7 @@ fn pinned_orbit(
     // Its periapsis, to tell how it is turned.
     let at = scene.at(point(0.0));
     diamond(scene.painter, at, 4.0, colors().ghost);
+    labels_out.avoid_marker(at, 4.0);
     if labels {
         let name = scene.lang.pick("pinned", "fijada");
         labels_out.add(
@@ -427,7 +455,7 @@ fn pinned_orbit(
 }
 
 /// The orbit a launch would give, in the plane of the present one.
-fn aimed_orbit(scene: &Scene<'_>, solution: &Solution, result: &Solution) {
+fn aimed_orbit(scene: &Scene<'_>, labels: &mut Labels, solution: &Solution, result: &Solution) {
     let limit = result.shape().parameter_at_radius(scene.reach);
     let point = ghost_curve(solution, result);
     let points = sample(
@@ -437,16 +465,18 @@ fn aimed_orbit(scene: &Scene<'_>, solution: &Solution, result: &Solution) {
         scene.canvas,
         f32::INFINITY,
     );
-    scene.painter.add(Shape::line(
-        points.into_iter().map(|(_, position)| position).collect(),
-        Stroke::new(2.0, colors().velocity),
-    ));
+    let points: Vec<Pos2> = points.into_iter().map(|(_, position)| position).collect();
+    labels.avoid_line(&points);
+    scene
+        .painter
+        .add(Shape::line(points, Stroke::new(2.0, colors().velocity)));
 }
 
-fn orbit_curve(scene: &Scene<'_>, solution: &Solution) {
+fn orbit_curve(scene: &Scene<'_>, labels: &mut Labels, solution: &Solution) {
     let shape = scene.shape;
     let u = shape.parameter_at_radius(scene.reach);
     let points = trace(shape, -u, u, scene.camera, scene.canvas);
+    labels.avoid_line(&points);
     scene
         .painter
         .add(Shape::line(points, Stroke::new(2.0, colors().orbit)));
@@ -478,8 +508,8 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
 
     // Line of apsides (major axis).
     match shape.apoapsis() {
-        Some(apoapsis) => scene.line([-apoapsis, 0.0], periapsis),
-        None => scene.line([-scene.reach, 0.0], periapsis),
+        Some(apoapsis) => scene.line(labels_out, [-apoapsis, 0.0], periapsis),
+        None => scene.line(labels_out, [-scene.reach, 0.0], periapsis),
     }
 
     let (Some(a), Some(b)) = (shape.semi_major_axis(), shape.semi_minor_axis()) else {
@@ -489,6 +519,7 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
     let centre = [-a * e, 0.0];
     let middle = scene.at(centre);
     cross(scene.painter, middle, 6.0, colors().reference);
+    labels_out.avoid_marker(middle, 6.0);
     if labels {
         // Keep clear of the periapsis label, on the other side for hyperbolas.
         let offset = if e < 1.0 {
@@ -506,7 +537,7 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
     }
 
     if e < 1.0 {
-        scene.line([centre[0], -b], [centre[0], b]);
+        scene.line(labels_out, [centre[0], -b], [centre[0], b]);
         if e > 0.0 {
             let empty = scene.at([-2.0 * a * e, 0.0]);
             scene
@@ -547,7 +578,7 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
         let length = 2.0 * (scene.reach + centre[0]);
         for side in [1.0, -1.0] {
             let end = [centre[0] + length * cos, side * length * sin];
-            scene.line(centre, end);
+            scene.line(labels_out, centre, end);
         }
     }
 }
@@ -572,6 +603,7 @@ fn apsides(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
     let mut mark = |world: [f64; 2], name: &str, distance: f64, side: f32| {
         let at = scene.at(world);
         diamond(scene.painter, at, 5.0, colors().apsis);
+        labels_out.avoid_marker(at, 5.0);
         if labels {
             let text = format!("{name}\n{} km", format_number(distance / 1e3));
             labels_out.add(
@@ -603,7 +635,9 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
     // Screen direction away from the focus.
     let outward = (at - focus).normalized();
 
+    labels_out.avoid_marker(at, 6.0);
     if layers.radius_vector {
+        labels_out.avoid_line(&[focus, at]);
         scene
             .painter
             .line_segment([focus, at], Stroke::new(1.5, colors().spacecraft));
@@ -632,6 +666,7 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
                 focus + 32.0 * Vec2::new(angle.cos(), -angle.sin())
             })
             .collect();
+        labels_out.avoid_line(&points);
         scene
             .painter
             .add(Shape::line(points, Stroke::new(1.0, colors().text)));
@@ -656,6 +691,8 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
             .painter
             .line_segment([at, tip], Stroke::new(2.0, colors().velocity));
         arrow_head(scene.painter, tip, direction, 9.0, colors().velocity);
+        labels_out.avoid_line(&[at, tip]);
+        labels_out.avoid_marker(tip, 6.0);
         if layers.labels {
             let text = format!("v = {} km/s", format_number(solution.speed / 1e3));
             labels_out.add(

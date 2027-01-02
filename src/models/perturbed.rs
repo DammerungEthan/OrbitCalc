@@ -5,12 +5,13 @@ use crate::i18n::Lang;
 use crate::physics::anomalies::{
     eccentric_from_true, mean_from_eccentric, solve_kepler_elliptic, true_from_eccentric,
 };
-use crate::physics::ground_track::sub_point;
+use crate::physics::ground_track::{Pass, elevation, passes, sub_point};
 use crate::physics::oblateness::{Drift, drift, j2};
 use crate::physics::orbital_period::{time_from_periapsis, true_anomaly_at};
 use crate::physics::{BodyId, OrbitError};
 
 use super::orbit::{CentralChoice, OrbitInput, Solution};
+use super::prediction::impact;
 
 /// Why a model does not apply to an orbit.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -92,38 +93,56 @@ pub struct GroundPoint {
     pub longitude: f64,
 }
 
+/// `[latitude, longitude]` under the spacecraft, radians, and its distance from
+/// the centre, m.
+type Overhead = ([f64; 2], f64);
+
+/// Where the spacecraft is, seen from the turning body, as a function of the
+/// time from now. At time zero the prime meridian is taken to lie under the reference
+/// `+X`.
+fn over_ground<'a>(
+    input: &'a OrbitInput,
+    flattened: bool,
+) -> Result<impl Fn(f64) -> Result<Overhead, ModelError> + 'a, ModelError> {
+    let body = planet(input)?.data();
+    let solution = input.solve().map_err(|_| ModelError::UnknownBody)?;
+    let (mu, shape) = (solution.mu, solution.shape());
+    let start = time_from_periapsis(mu, shape, solution.elements.true_anomaly())
+        .map_err(ModelError::Physics)?;
+    Ok(move |time: f64| {
+        let (orbit, nu) = if flattened {
+            let orbit = with_j2(input, time)?
+                .solve()
+                .map_err(|_| ModelError::UnknownBody)?;
+            (orbit, orbit.elements.true_anomaly())
+        } else {
+            let nu = true_anomaly_at(mu, shape, start + time).map_err(ModelError::Physics)?;
+            (solution, nu)
+        };
+        let position = orbit.elements.orientation().to_reference(
+            orbit
+                .shape()
+                .position_perifocal(nu)
+                .map_err(ModelError::Physics)?,
+        );
+        let (latitude, longitude) = sub_point(position, body.rotation_period, time);
+        let distance = position[0].hypot(position[1]).hypot(position[2]);
+        Ok(([latitude, longitude], distance))
+    })
+}
+
 /// `count + 1` points under the spacecraft over the next `duration` seconds.
-/// At time zero the prime meridian is taken to lie under the reference `+X`.
 pub fn ground_track(
     input: &OrbitInput,
     duration: f64,
     count: u32,
     flattened: bool,
 ) -> Result<Vec<GroundPoint>, ModelError> {
-    let body = planet(input)?.data();
-    let solution = input.solve().map_err(|_| ModelError::UnknownBody)?;
-    let (mu, shape) = (solution.mu, solution.shape());
-    let start = time_from_periapsis(mu, shape, solution.elements.true_anomaly())
-        .map_err(ModelError::Physics)?;
+    let at = over_ground(input, flattened)?;
     (0..=count)
         .map(|k| {
             let time = duration * f64::from(k) / f64::from(count.max(1));
-            let (orbit, nu) = if flattened {
-                let orbit = with_j2(input, time)?
-                    .solve()
-                    .map_err(|_| ModelError::UnknownBody)?;
-                (orbit, orbit.elements.true_anomaly())
-            } else {
-                let nu = true_anomaly_at(mu, shape, start + time).map_err(ModelError::Physics)?;
-                (solution, nu)
-            };
-            let position = orbit.elements.orientation().to_reference(
-                orbit
-                    .shape()
-                    .position_perifocal(nu)
-                    .map_err(ModelError::Physics)?,
-            );
-            let (latitude, longitude) = sub_point(position, body.rotation_period, time);
+            let ([latitude, longitude], _) = at(time)?;
             Ok(GroundPoint {
                 time,
                 latitude: latitude.to_degrees(),
@@ -131,4 +150,33 @@ pub fn ground_track(
             })
         })
         .collect()
+}
+
+/// The passes over a point of the ground, `[latitude, east longitude]` in
+/// degrees, during the next `duration` seconds or until the spacecraft hits the
+/// body. A pass is the time spent at least `minimum_deg` above the horizon of a
+/// spherical body.
+pub fn ground_passes(
+    input: &OrbitInput,
+    observer_deg: [f64; 2],
+    minimum_deg: f64,
+    duration: f64,
+    flattened: bool,
+) -> Result<Vec<Pass>, ModelError> {
+    let radius = planet(input)?.data().radius;
+    let at = over_ground(input, flattened)?;
+    let solution = input.solve().map_err(|_| ModelError::UnknownBody)?;
+    let duration = impact(&solution).map_or(duration, |hit| duration.min(hit.after));
+    // Fine enough for a low pass, without unbounded work on long searches.
+    let step = solution
+        .period
+        .map_or(30.0, |period| (period / 720.0).min(60.0))
+        .max(duration / 100_000.0);
+    let observer = observer_deg.map(f64::to_radians);
+    passes(
+        |time| at(time).map(|(under, distance)| elevation(under, distance, observer, radius)),
+        duration,
+        step,
+        minimum_deg.to_radians(),
+    )
 }

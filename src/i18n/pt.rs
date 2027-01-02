@@ -966,4 +966,58 @@ pub const PT: &[(&str, &str)] = &[
     ("computed", "calculada em"),
     ("table", "tabela"),
     ("…or paste it here", "…ou cole aqui"),
+    (
+        "After clicking an empty part of the window:",
+        "Depois de clicar numa área vazia da janela:",
+    ),
+    ("Play or pause", "Reproduzir ou pausar"),
+    ("Move the spacecraft", "Mover a nave"),
+    (
+        "Lower or raise the periapsis",
+        "Baixar ou elevar o periapsis",
+    ),
+    ("Lower or raise the apoapsis", "Baixar ou elevar o apoapsis"),
+    (
+        "Launch slower or faster",
+        "Lançar mais devagar ou mais rápido",
+    ),
+    ("Turn the velocity", "Girar a velocidade"),
+    ("Move or turn the view", "Mover ou girar a vista"),
+    ("Zoom and fit", "Zoom e enquadramento"),
+    (
+        "With Shift, Z to L take steps ten times larger.",
+        "Com Shift, de Z a L os passos são dez vezes maiores.",
+    ),
+    (
+        "Mark this point on the drawing",
+        "Marcar este ponto no desenho",
+    ),
+    ("In {time}", "Daqui a {time}"),
+    ("Passes over a point", "Passagens sobre um ponto"),
+    ("Latitude (°)", "Latitude (°)"),
+    ("East longitude (°)", "Longitude leste (°)"),
+    ("Lowest elevation (°)", "Elevação mínima (°)"),
+    (
+        "Latitude within ±90°, longitude within ±360°, elevation from 0° to 90°.",
+        "Latitude entre ±90°, longitude entre ±360°, elevação de 0° a 90°.",
+    ),
+    (
+        "No pass in the time shown.",
+        "Nenhuma passagem no tempo mostrado.",
+    ),
+    ("Rises in", "Nasce daqui a"),
+    ("Lasts", "Dura"),
+    ("Highest (°)", "Máxima (°)"),
+    ("already up", "já visível"),
+    ("point", "ponto"),
+    (
+        "A PNG with that name was not saved by OrbitCalc; nothing was written.",
+        "Há um PNG com esse nome que o OrbitCalc não salvou; nada foi gravado.",
+    ),
+    ("Save drawing (PNG)", "Salvar desenho (PNG)"),
+    (
+        "The orbit as it is on screen, beside the path above",
+        "A órbita como aparece na tela, junto ao caminho acima",
+    ),
+    ("Drawing saved.", "Desenho salvo."),
 ];

@@ -2,6 +2,7 @@
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use eframe::egui;
 use orbitcalc::i18n::Lang;
@@ -25,6 +26,8 @@ enum Problem {
     Code(CodeError),
     /// A report would replace a file that this program did not write.
     ReportTaken,
+    /// The same, for a picture.
+    PictureTaken,
 }
 
 impl Problem {
@@ -35,6 +38,10 @@ impl Problem {
             Self::ReportTaken => lang.pick(
                 "A file with that name exists and is not a report; nothing was written.",
                 "Ya existe un archivo con ese nombre que no es un informe; no se ha escrito nada.",
+            ),
+            Self::PictureTaken => lang.pick(
+                "A PNG with that name was not saved by OrbitCalc; nothing was written.",
+                "Hay un PNG con ese nombre que OrbitCalc no guardó; no se ha escrito nada.",
             ),
             Self::Io(ErrorKind::NotFound) => lang.pick(
                 "No such file or folder.",
@@ -62,6 +69,7 @@ enum Status {
     Exported,
     Imported,
     Reported,
+    Pictured,
     Failed(Problem),
 }
 
@@ -70,7 +78,19 @@ pub struct Files {
     path: String,
     status: Option<Status>,
     code: String,
+    picture: Option<Picture>,
 }
+
+/// A picture of the drawing on its way.
+struct Picture {
+    path: PathBuf,
+    /// The frame in which it was asked for; the window is still on that one.
+    asked: u64,
+    /// Set once the screenshot is asked for; it fills in when it is ready.
+    screen: Option<Screen>,
+}
+
+type Screen = Arc<Mutex<Option<Arc<egui::ColorImage>>>>;
 
 impl Default for Files {
     fn default() -> Self {
@@ -80,6 +100,7 @@ impl Default for Files {
             path: home.join("orbit.json").display().to_string(),
             status: None,
             code: String::new(),
+            picture: None,
         }
     }
 }
@@ -138,6 +159,84 @@ fn report(path: &Path, state: &OrbitState) -> Result<(), Problem> {
     std::fs::write(&markdown, text).map_err(io)
 }
 
+/// Start of a PNG written here: the header chunk and then the mark.
+const PICTURE_MARK: &[u8] = b"tEXtSoftware\0OrbitCalc";
+
+/// `pixels`, as a PNG file that says where it comes from.
+fn encode(pixels: &egui::ColorImage) -> Result<Vec<u8>, png::EncodingError> {
+    let mut bytes = Vec::new();
+    let [width, height] = pixels.resolution().map(|side| side as u32);
+    let mut encoder = png::Encoder::new(&mut bytes, width, height);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.add_text_chunk("Software".into(), "OrbitCalc".into())?;
+    let data: Vec<u8> = pixels.pixels().iter().flat_map(|c| c.to_array()).collect();
+    let mut writer = encoder.write_header()?;
+    writer.write_image_data(&data)?;
+    writer.finish()?;
+    Ok(bytes)
+}
+
+fn ours(path: &Path) -> bool {
+    let mut start = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|file| {
+            std::io::Read::read_to_end(&mut std::io::Read::take(file, 128), &mut start)
+        })
+        .is_ok_and(|_| {
+            start
+                .windows(PICTURE_MARK.len())
+                .any(|part| part == PICTURE_MARK)
+        })
+}
+
+fn save_picture(path: &Path, pixels: &egui::ColorImage) -> Result<(), Problem> {
+    if path.exists() && !ours(path) {
+        return Err(Problem::PictureTaken);
+    }
+    let bytes = encode(pixels).map_err(|_| Problem::Io(ErrorKind::InvalidData))?;
+    std::fs::write(path, bytes).map_err(|error| Problem::Io(error.kind()))
+}
+
+/// Takes the picture that was asked for, once the window is out of the way:
+/// `canvas` is the part of the screen to keep. The window then comes back and
+/// says how it went.
+pub fn capture(ctx: &egui::Context, files: &mut Files, canvas: Option<egui::Rect>) {
+    let Some(picture) = &mut files.picture else {
+        return;
+    };
+    let Some(screen) = &picture.screen else {
+        if ctx.cumulative_frame_nr() > picture.asked {
+            let screen = Screen::default();
+            let (filled, ctx_later) = (screen.clone(), ctx.clone());
+            let callback = egui::ScreenshotCallback::new(move |image| {
+                if let Ok(mut slot) = filled.lock() {
+                    *slot = Some(image);
+                }
+                ctx_later.request_repaint();
+            });
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(callback));
+            picture.screen = Some(screen);
+        }
+        ctx.request_repaint();
+        return;
+    };
+    let Some(screen) = screen.lock().ok().and_then(|mut slot| slot.take()) else {
+        return;
+    };
+    let result = canvas.map_or(Err(Problem::Io(ErrorKind::InvalidData)), |canvas| {
+        let pixels = screen.region(&canvas, Some(ctx.pixels_per_point()));
+        save_picture(&picture.path, &pixels)
+    });
+    files.status = Some(match result {
+        Ok(()) => Status::Pictured,
+        Err(problem) => Status::Failed(problem),
+    });
+    files.picture = None;
+    files.open = true;
+    ctx.request_repaint();
+}
+
 /// Export, import and report through files. Returns `true` when an orbit was
 /// imported.
 fn on_disk(ui: &mut egui::Ui, state: &mut OrbitState, files: &mut Files) -> bool {
@@ -183,6 +282,21 @@ fn on_disk(ui: &mut egui::Ui, state: &mut OrbitState, files: &mut Files) -> bool
             files.open = false;
         }
     });
+    let label = lang.pick("Save drawing (PNG)", "Guardar dibujo (PNG)");
+    let hint = lang.pick(
+        "The orbit as it is on screen, beside the path above",
+        "La órbita tal como se ve, junto a la ruta de arriba",
+    );
+    if ui.button(label).on_hover_text(hint).clicked() {
+        files.picture = Some(Picture {
+            path: resolve(&files.path).with_extension("png"),
+            asked: ui.ctx().cumulative_frame_nr(),
+            screen: None,
+        });
+        files.status = None;
+        files.open = false;
+        ui.ctx().request_repaint();
+    }
     imported
 }
 
@@ -244,6 +358,9 @@ pub fn show(ctx: &egui::Context, state: &mut OrbitState, files: &mut Files) -> b
             Some(Status::Reported) => {
                 ui.label(lang.pick("Report written.", "Informe escrito."));
             }
+            Some(Status::Pictured) => {
+                ui.label(lang.pick("Drawing saved.", "Dibujo guardado."));
+            }
             Some(Status::Failed(problem)) => {
                 ui.colored_label(ui.visuals().error_fg_color, problem.message(lang));
             }
@@ -254,4 +371,35 @@ pub fn show(ctx: &egui::Context, state: &mut OrbitState, files: &mut Files) -> b
         files.open = false;
     }
     imported
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_picture_decodes_and_only_ours_is_replaced() {
+        let folder = std::env::temp_dir().join(format!("orbitcalc-png-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("drawing.png");
+        let red = egui::Color32::from_rgb(200, 10, 20);
+        let pixels = egui::ColorImage::filled([3, 2], red);
+        save_picture(&path, &pixels).unwrap();
+        save_picture(&path, &pixels).unwrap();
+
+        let file = std::io::BufReader::new(std::fs::File::open(&path).unwrap());
+        let mut reader = png::Decoder::new(file).read_info().unwrap();
+        let mut data = vec![0; reader.output_buffer_size().unwrap()];
+        let info = reader.next_frame(&mut data).unwrap();
+        assert_eq!((info.width, info.height), (3, 2));
+        assert_eq!(data[..4], [200, 10, 20, 255]);
+
+        std::fs::write(&path, b"someone else's").unwrap();
+        assert!(matches!(
+            save_picture(&path, &pixels),
+            Err(Problem::PictureTaken)
+        ));
+        assert_eq!(std::fs::read(&path).unwrap(), b"someone else's");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 }

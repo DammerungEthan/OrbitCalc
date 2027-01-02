@@ -24,7 +24,7 @@ pub use calculations::{Calculation, CalculationGroup, Quantity, calculations};
 pub use challenge::{Challenge, Verdict};
 pub use code::{CodeError, orbit_code, read_code};
 pub use comparison::{Comparison, Reason, compare, explain};
-pub use drag::{Drag, drag};
+pub use drag::{Drag, Nudge, drag, nudge};
 pub use examples::Example;
 pub use exercise::{Exercise, exercise};
 pub use horizons::{Center, Closest, Conic, HorizonsError, Sample, Trajectory, length};
@@ -41,7 +41,7 @@ pub use maneuver::{
 pub use orbit::{
     CentralChoice, ErrorKind, Field, InputError, OrbitInput, SizeKind, Solution, SpacecraftResults,
 };
-pub use perturbed::{GroundPoint, ModelError, ground_track, j2_drift, with_j2};
+pub use perturbed::{GroundPoint, ModelError, ground_passes, ground_track, j2_drift, with_j2};
 pub use playback::Playback;
 pub use prediction::{
     Event, EventKind, Prediction, crossings, impact, predict, time_until, upcoming_events,

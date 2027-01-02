@@ -1,15 +1,23 @@
 //! Main workspace: controls, orbit view and current results.
 
 use eframe::egui;
-use orbitcalc::models::Example;
+use orbitcalc::i18n::Lang;
+use orbitcalc::models::{Example, Nudge, nudge};
 
 use super::comparison;
 use super::files::Files;
+use super::predictions::Forecast;
 use super::widgets;
 use crate::app::OrbitState;
 use crate::visualization::View;
 
-pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &mut Files) {
+pub fn show(
+    ui: &mut egui::Ui,
+    state: &mut OrbitState,
+    view: &mut View,
+    files: &mut Files,
+    forecast: &Forecast,
+) {
     egui::Panel::left("controls")
         .default_size(340.0)
         .show(ui, |ui| {
@@ -36,6 +44,7 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
                     state.input = Default::default();
                     state.playback = None;
                 }
+                keyboard_help(ui, state.lang);
                 if let Some(before) = state.before_gesture() {
                     let undo = state.lang.pick("Undo drag", "Deshacer arrastre");
                     if ui.button(undo).clicked() {
@@ -73,7 +82,20 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
         });
     egui::CentralPanel::default().show(ui, |ui| {
         let ghost = state.pinned.as_ref();
-        if let Some(edit) = view.show(ui, state.lang, &state.input, &state.solved, ghost) {
+        let future = state
+            .solved
+            .as_ref()
+            .ok()
+            .and_then(|solution| forecast.mark(state.lang, solution));
+        let edit = view.show(
+            ui,
+            state.lang,
+            &state.input,
+            &state.solved,
+            ghost,
+            future.as_ref(),
+        );
+        if let Some(edit) = edit {
             state.input = edit.new;
             state.playback = None;
             if edit.finished {
@@ -83,12 +105,14 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
     });
 }
 
-/// `P` plays or pauses; `,` and `.` move the spacecraft a degree. Only while
-/// no control has the keyboard.
+/// `P` plays or pauses; `,` and `.` move the spacecraft a degree; other letters
+/// move what can be dragged on the drawing. Only while no control has the
+/// keyboard.
 fn keyboard(ui: &egui::Ui, state: &mut OrbitState) {
     if ui.memory(|m| m.focused()).is_some() {
         return;
     }
+    reshape(ui, state);
     let pressed = |key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
     if pressed(egui::Key::P) {
         state.toggle_playback();
@@ -103,6 +127,88 @@ fn keyboard(ui: &egui::Ui, state: &mut OrbitState) {
             state.input = input;
         }
     }
+}
+
+/// The keyboard's way of dragging the apsides and the velocity arrow. With
+/// Shift the step is ten times larger.
+fn reshape(ui: &egui::Ui, state: &mut OrbitState) {
+    use egui::Key;
+    let (shift, other) = ui.input(|i| (i.modifiers.shift, i.modifiers.command || i.modifiers.alt));
+    if other {
+        return;
+    }
+    let size = if shift { 10.0 } else { 1.0 };
+    let part = 0.01 * size;
+    let turn = size * 1_f64.to_radians();
+    for (key, step) in [
+        (Key::Z, Nudge::Periapsis(-part)),
+        (Key::X, Nudge::Periapsis(part)),
+        (Key::C, Nudge::Apoapsis(-part)),
+        (Key::V, Nudge::Apoapsis(part)),
+        (Key::K, Nudge::Speed(-part)),
+        (Key::I, Nudge::Speed(part)),
+        (Key::J, Nudge::Turn(turn)),
+        (Key::L, Nudge::Turn(-turn)),
+    ] {
+        if !ui.input(|i| i.key_pressed(key)) {
+            continue;
+        }
+        // A step that would give no valid orbit does nothing.
+        let Ok(new) = nudge(&state.input, step) else {
+            continue;
+        };
+        if new != state.input {
+            // A run of steps is undone as one.
+            let before = state.before_gesture().unwrap_or(state.input);
+            state.input = new;
+            state.playback = None;
+            state.gesture = Some((before, new));
+        }
+    }
+}
+
+fn keyboard_help(ui: &mut egui::Ui, lang: Lang) {
+    ui.collapsing(lang.pick("Keyboard", "Teclado"), |ui| {
+        ui.label(lang.pick(
+            "After clicking an empty part of the window:",
+            "Después de hacer clic en una zona vacía de la ventana:",
+        ));
+        egui::Grid::new("keys").num_columns(2).show(ui, |ui| {
+            for (keys, (en, es)) in [
+                ("P", ("Play or pause", "Reproducir o pausar")),
+                (", .", ("Move the spacecraft", "Mover la nave")),
+                (
+                    "Z X",
+                    ("Lower or raise the periapsis", "Bajar o subir el periapsis"),
+                ),
+                (
+                    "C V",
+                    ("Lower or raise the apoapsis", "Bajar o subir el apoapsis"),
+                ),
+                (
+                    "K I",
+                    (
+                        "Launch slower or faster",
+                        "Lanzar más despacio o más rápido",
+                    ),
+                ),
+                ("J L", ("Turn the velocity", "Girar la velocidad")),
+                (
+                    "W A S D",
+                    ("Move or turn the view", "Mover o girar la vista"),
+                ),
+                ("+ − 0", ("Zoom and fit", "Zoom y encuadre")),
+            ] {
+                ui.monospace(keys);
+                ui.label(lang.pick(en, es));
+                ui.end_row();
+            }
+        });
+        ui.weak(lang.pick(
+            "With Shift, Z to L take steps ten times larger.",
+            "Con Mayús, de Z a L los pasos son diez veces mayores.",
+        ));
+    });
 }
 
 /// Example orbits and orbit files.

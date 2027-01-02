@@ -85,7 +85,7 @@ Until you move the view it follows the orbit. Once you do, the scale stays fixed
 so you can compare two orbits by changing a value.
 
 The boxes above hide reference lines, labels, radius vector or velocity. Labels
-with no free space hide themselves.
+move off lines and markers where they can; one with no free space hides itself.
 
 ### Launching the spacecraft
 
@@ -111,6 +111,14 @@ Also in the 2D view, drag:
 
 The picture does not rescale while you drag. `Esc` cancels, and *Undo drag*
 goes back one change. A circle has no apsides to grab.
+
+### Without a mouse
+
+On the simulator, with no control focused: `Z` `X` lower or raise the periapsis,
+`C` `V` the apoapsis, `K` `I` launch slower or faster, `J` `L` turn the velocity,
+comma and period move the spacecraft. The steps are 1 % or 1°, ten times larger
+with `Shift`, and *Undo drag* goes back over a run of them. The list is under
+*Keyboard*, on the left.
 
 ### Equal areas
 
@@ -204,7 +212,8 @@ they are not calendar dates.
 - **Where will it be?** Enter a time and pick the unit. *X, Y, Z* and the angles
   are in the reference frame of the 3D view. The *angle from X* is not a
   geographic longitude: the body's rotation is not considered. *Show in the
-  simulator* moves the spacecraft there.
+  simulator* moves the spacecraft there. *Mark this point on the drawing* draws
+  a ring there instead, and it stays that much time ahead of the spacecraft.
 - **What happens next?** The next periapsis, apoapsis, node crossings and impact.
   After an impact nothing else is announced.
 - **When will it get there?** The next times it crosses an altitude.
@@ -265,7 +274,7 @@ gives the same exercise and key on any computer. An answer within 0.5 % counts.
   and units put in.
 - *Share…*, on the simulator, gives a one-line **orbit code** to copy and paste,
   and *Export report* writes a Markdown report and an SVG figure next to the
-  path shown.
+  path shown. *Save drawing (PNG)* saves the orbit as it is on screen.
 
 ## Ground track
 
@@ -274,6 +283,12 @@ the spacecraft while the body turns (planets and the Moon). There is no map: the
 prime meridian is placed under the +X axis now, so read the shape and the shift
 between revolutions, not the absolute longitude. An equatorial geostationary
 orbit is one point; a low orbit drifts westwards.
+
+*Passes over a point* takes a latitude, an east longitude and a lowest elevation,
+and lists when the spacecraft is that far above the horizon there during the time
+shown: how long until it rises, how long it lasts and how high it gets. Dates
+appear if the Predictions page has one. The body is a sphere, there is no
+atmosphere, and the longitude counts from the assumed prime meridian above.
 
 ## Advanced physics
 
@@ -296,8 +311,8 @@ In **Settings**: English, Spanish or Portuguese; light or dark theme;
 colour-blind safe colours; and size. Without a mouse: `Tab` and `Shift+Tab` move
 between controls; `Ctrl+Page Up` and `Ctrl+Page Down` change page. On the
 simulator, with no control focused: `W A S D` move or turn the view, `+` and `−`
-zoom, `0` fits, `P` plays, comma and period move the spacecraft. Dragging parts
-of the orbit still needs a mouse; their values can be typed into the fields.
+zoom, `0` fits, `P` plays, comma and period move the spacecraft. The keys that
+stand for dragging are under [Without a mouse](#without-a-mouse).
 
 ## Web version
 

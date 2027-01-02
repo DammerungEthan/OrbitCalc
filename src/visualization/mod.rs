@@ -25,6 +25,13 @@ use gesture::Gesture;
 use orbit_renderer::{Aim, Layers, Others};
 pub use plan::draw_plan;
 
+/// A predicted position to mark on the orbit.
+pub struct Future {
+    /// Radians.
+    pub true_anomaly: f64,
+    pub label: String,
+}
+
 /// Zoom factor of the toolbar buttons.
 const ZOOM_STEP: f64 = 1.3;
 /// Drag, in points, that one key press stands for.
@@ -39,6 +46,8 @@ pub struct View {
     layers: Layers,
     spaces: Spaces,
     gesture: Gesture,
+    /// Where the orbit was last drawn, to save a picture of it.
+    canvas: Option<egui::Rect>,
 }
 
 /// The extra representations shown under the orbit; hidden at first.
@@ -94,6 +103,11 @@ impl View {
         self.gesture.holds_pointer()
     }
 
+    /// The area of the window that holds the orbit, once drawn.
+    pub fn canvas(&self) -> Option<egui::Rect> {
+        self.canvas
+    }
+
     /// Draws the view. Returns the orbit as changed by hand, if it was.
     pub fn show(
         &mut self,
@@ -102,6 +116,7 @@ impl View {
         input: &OrbitInput,
         solved: &Result<Solution, InputError>,
         ghost: Option<&Solution>,
+        future: Option<&Future>,
     ) -> Option<Edit> {
         let mut button_zoom = 1.0;
         ui.horizontal_wrapped(|ui| {
@@ -179,6 +194,7 @@ impl View {
         size.y = (size.y - below - ui.spacing().item_spacing.y).max(50.0);
         let (response, painter) = ui.allocate_painter(size, Sense::click_and_drag());
         let canvas = response.rect;
+        self.canvas = Some(canvas);
         painter.rect_filled(canvas, 4.0, colors().canvas);
 
         let solution = match solved {
@@ -265,6 +281,7 @@ impl View {
                 lang,
                 solution,
                 ghost,
+                future,
                 self.layers,
             );
         } else {
@@ -296,6 +313,7 @@ impl View {
                 solution,
                 &Others {
                     ghost,
+                    future,
                     aim: outcome.shot.as_ref().map(|shot| Aim {
                         arrow: shot.arrow,
                         result: shot.result.as_ref(),

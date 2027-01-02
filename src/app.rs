@@ -268,7 +268,13 @@ impl eframe::App for OrbitApp {
         self.state.refresh();
         match self.page {
             Page::Simulator => {
-                ui::simulator::show(ui, &mut self.state, &mut self.view, &mut self.files);
+                ui::simulator::show(
+                    ui,
+                    &mut self.state,
+                    &mut self.view,
+                    &mut self.files,
+                    &self.forecast,
+                );
             }
             Page::Parameters => ui::parameters::show(ui, &mut self.state),
             Page::Calculations => ui::calculations::show(ui, &self.state),
@@ -278,7 +284,12 @@ impl eframe::App for OrbitApp {
                     self.page = Page::Simulator;
                 }
             }
-            Page::GroundTrack => ui::ground_track::show(ui, &self.state, &mut self.ground_track),
+            Page::GroundTrack => ui::ground_track::show(
+                ui,
+                &self.state,
+                &mut self.ground_track,
+                self.forecast.reference(),
+            ),
             Page::Laboratory => ui::lab::show(ui, lang, &mut self.lab),
             Page::Advanced => ui::advanced::show(ui, &self.state, &mut self.advanced),
             Page::Maneuvers => {
@@ -312,6 +323,7 @@ impl eframe::App for OrbitApp {
             self.view.fit();
             ui.ctx().request_repaint();
         }
+        ui::files::capture(ui.ctx(), &mut self.files, self.view.canvas());
         // Write changes at once: eframe's own save only happens on a clean exit
         // or while frames are being drawn. Wait for a drag or animation to end.
         let settled = self.state.playback.is_none() && !ui.input(|i| i.pointer.any_down());

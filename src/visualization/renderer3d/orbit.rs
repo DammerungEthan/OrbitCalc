@@ -27,7 +27,12 @@ pub(super) fn parameter_limit(scene: &Scene<'_>, solution: &Solution) -> f64 {
     )
 }
 
-pub(super) fn orbit(scene: &Scene<'_>, solution: &Solution, frame: &Orientation) {
+pub(super) fn orbit(
+    scene: &Scene<'_>,
+    labels: &mut Labels,
+    solution: &Solution,
+    frame: &Orientation,
+) {
     let shape = solution.shape();
     let world = |u| frame.to_reference(shape.point_at_parameter(u));
 
@@ -44,7 +49,8 @@ pub(super) fn orbit(scene: &Scene<'_>, solution: &Solution, frame: &Orientation)
     }
 
     let limit = parameter_limit(scene, solution);
-    scene.curve(world, -limit, limit, Stroke::new(2.0, colors().orbit), true);
+    let drawn = scene.curve(world, -limit, limit, Stroke::new(2.0, colors().orbit), true);
+    labels.avoid_line(&drawn);
 
     let places = if shape.eccentricity() < 1.0 {
         [1.1, 2.6, -1.9]
@@ -282,6 +288,7 @@ pub(super) fn spacecraft(
 
     if layers.radius_vector {
         scene.segment(ORIGIN, world, Stroke::new(1.5, colors().spacecraft));
+        labels.avoid_line(&[scene.at(ORIGIN), at]);
     }
     if layers.velocity
         && let Ok(v) = orbital_velocity::velocity_perifocal(solution.mu, shape, nu)
@@ -291,6 +298,7 @@ pub(super) fn spacecraft(
         let length = 60.0 * scene.point / v[0].hypot(v[1]);
         let tip: Vector = std::array::from_fn(|i| world[i] + direction[i] * length);
         scene.arrow(world, tip, Stroke::new(2.0, colors().velocity));
+        labels.avoid_line(&[at, scene.at(tip)]);
         if layers.labels {
             let text = format!("v = {} km/s", format_number(solution.speed / 1e3));
             let end = scene.at(tip);
@@ -305,6 +313,7 @@ pub(super) fn spacecraft(
         colors().spacecraft
     };
     scene.painter.circle_filled(at, 6.0, colour);
+    labels.avoid_marker(at, 6.0);
     if layers.labels {
         let name = lang.pick("Spacecraft", "Nave");
         labels.add(

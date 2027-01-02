@@ -9,9 +9,10 @@ use eframe::egui::{Align2, FontId, Painter, Rect, Vec2};
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::Solution;
 
+use super::Future;
 use super::annotations::{Labels, scale_bar};
 use super::camera3d::Camera3;
-use super::orbit_renderer::Layers;
+use super::orbit_renderer::{Layers, future_mark, spacecraft_parameter};
 use environment::{axes, central_body, reference_plane};
 use orbit::{angles, orbit, orbit_references, pinned_orbit, spacecraft};
 use scene::Scene;
@@ -25,6 +26,7 @@ pub fn framing_radius(solution: &Solution) -> f64 {
     orbit.max(solution.body_radius.unwrap_or(0.0))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn draw(
     painter: &Painter,
     canvas: Rect,
@@ -32,6 +34,7 @@ pub fn draw(
     lang: Lang,
     solution: &Solution,
     ghost: Option<&Solution>,
+    future: Option<&Future>,
     layers: Layers,
 ) {
     let scene = Scene {
@@ -69,12 +72,18 @@ pub fn draw(
     if let Some(ghost) = ghost {
         pinned_orbit(&scene, &mut labels, lang, ghost, layers.labels);
     }
-    orbit(&scene, solution, &frame);
+    orbit(&scene, &mut labels, solution, &frame);
     if layers.reference {
         orbit_references(&scene, &mut labels, lang, solution, &frame, layers.labels);
     }
     if layers.angles {
         angles(&scene, &mut labels, solution, &frame, layers.labels);
+    }
+    if let Some(future) = future {
+        let shape = solution.shape();
+        let u = spacecraft_parameter(shape, future.true_anomaly);
+        let at = scene.at(frame.to_reference(shape.point_at_parameter(u)));
+        future_mark(painter, &mut labels, at, &future.label);
     }
     spacecraft(&scene, &mut labels, lang, solution, &frame, layers);
     scale_bar(painter, &mut labels, canvas, camera.scale(), colors().text);

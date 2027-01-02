@@ -1,9 +1,13 @@
 //! The track over the ground of a turning body.
 
 use eframe::egui::{self, Align2, Stroke, Vec2};
-use orbitcalc::models::{GroundPoint, ground_track};
+use orbitcalc::i18n::Lang;
+use orbitcalc::models::{GroundPoint, ModelError, OrbitInput, ground_passes, ground_track};
+use orbitcalc::physics::ground_track::Pass;
+use orbitcalc::physics::time::Calendar;
 
-use super::widgets::{format_duration, format_number};
+use super::predictions::date_after;
+use super::widgets::{format_duration, format_number, value_field};
 use crate::app::OrbitState;
 use crate::visualization::chart::Chart;
 use crate::visualization::palette::colors;
@@ -14,6 +18,23 @@ const OPEN_DURATION: f64 = 6.0 * 3600.0;
 pub struct Track {
     orbits: f64,
     flattened: bool,
+    /// Look for the passes over a point.
+    watching: bool,
+    /// Latitude and east longitude of the point, degrees.
+    observer: [f64; 2],
+    minimum_deg: f64,
+    /// The last search, to repeat it only when something changes.
+    found: Option<(Search, Result<Vec<Pass>, ModelError>)>,
+}
+
+/// What a search for passes depends on.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Search {
+    input: OrbitInput,
+    observer: [f64; 2],
+    minimum_deg: f64,
+    duration: f64,
+    flattened: bool,
 }
 
 impl Default for Track {
@@ -21,6 +42,10 @@ impl Default for Track {
         Self {
             orbits: 3.0,
             flattened: false,
+            watching: false,
+            observer: [0.0, 0.0],
+            minimum_deg: 10.0,
+            found: None,
         }
     }
 }
@@ -41,7 +66,84 @@ fn pieces(points: &[GroundPoint]) -> Vec<Vec<[f64; 2]>> {
     pieces
 }
 
-pub fn show(ui: &mut egui::Ui, state: &OrbitState, page: &mut Track) {
+/// Latitude, longitude and minimum elevation, and whether they make sense.
+fn observer_fields(ui: &mut egui::Ui, lang: Lang, page: &mut Track) -> bool {
+    ui.horizontal_wrapped(|ui| {
+        ui.checkbox(
+            &mut page.watching,
+            lang.pick("Passes over a point", "Pasos sobre un punto"),
+        );
+        if !page.watching {
+            return false;
+        }
+        let [latitude, longitude] = &mut page.observer;
+        ui.label(lang.pick("Latitude (°)", "Latitud (°)"));
+        value_field(ui, "observer_latitude", latitude);
+        ui.label(lang.pick("East longitude (°)", "Longitud este (°)"));
+        value_field(ui, "observer_longitude", longitude);
+        ui.label(lang.pick("Lowest elevation (°)", "Elevación mínima (°)"));
+        value_field(ui, "observer_elevation", &mut page.minimum_deg);
+        let valid = latitude.abs() <= 90.0
+            && longitude.abs() <= 360.0
+            && (0.0..90.0).contains(&page.minimum_deg);
+        if !valid {
+            ui.colored_label(
+                ui.visuals().error_fg_color,
+                lang.pick(
+                    "Latitude within ±90°, longitude within ±360°, elevation from 0° to 90°.",
+                    "Latitud dentro de ±90°, longitud dentro de ±360°, elevación de 0° a 90°.",
+                ),
+            );
+        }
+        valid
+    })
+    .inner
+}
+
+fn pass_table(ui: &mut egui::Ui, lang: Lang, list: &[Pass], reference: Option<Calendar>) {
+    if list.is_empty() {
+        ui.weak(lang.pick(
+            "No pass in the time shown.",
+            "Ningún paso en el tiempo mostrado.",
+        ));
+        return;
+    }
+    egui::Grid::new("passes")
+        .num_columns(4)
+        .striped(true)
+        .spacing([24.0, 4.0])
+        .show(ui, |ui| {
+            for (en, es) in [
+                ("Rises in", "Sale dentro de"),
+                ("Lasts", "Dura"),
+                ("Highest (°)", "Máxima (°)"),
+            ] {
+                ui.strong(lang.pick(en, es));
+            }
+            ui.end_row();
+            for pass in list {
+                ui.monospace(if pass.rises_before {
+                    lang.pick("already up", "ya visible").to_owned()
+                } else {
+                    format_duration(pass.rise)
+                });
+                let lasts = format_duration(pass.set - pass.rise);
+                // Still up when the search ends: it lasts at least that.
+                ui.monospace(if pass.sets_after {
+                    format!("≥ {lasts}")
+                } else {
+                    lasts
+                });
+                ui.monospace(format_number(pass.elevation.to_degrees()));
+                if let Some(date) = date_after(reference, pass.rise) {
+                    ui.monospace(date);
+                }
+                ui.end_row();
+            }
+        });
+}
+
+pub fn show(ui: &mut egui::Ui, state: &OrbitState, page: &mut Track, reference: Option<Calendar>) {
     let lang = state.lang;
     egui::CentralPanel::default().show(ui, |ui| {
         ui.heading(lang.pick("Ground track", "Traza sobre el suelo"));
@@ -103,8 +205,11 @@ pub fn show(ui: &mut egui::Ui, state: &OrbitState, page: &mut Track) {
             "Latitud y longitud, sin mapa. El meridiano cero se sitúa ahora bajo el eje +X \
              de referencia; el cuerpo es una esfera que gira uniformemente.",
         ));
+        let watching = observer_fields(ui, lang, page);
         let width = ui.available_width();
-        let height = ui.available_height().min(width * 0.52).max(200.0);
+        // Room for the table under the chart.
+        let share = if watching { 0.62 } else { 1.0 };
+        let height = (ui.available_height() * share).min(width * 0.52).max(200.0);
         let chart = Chart::new(
             ui,
             Vec2::new(width, height),
@@ -126,5 +231,38 @@ pub fn show(ui: &mut egui::Ui, state: &OrbitState, page: &mut Track) {
             chart.dot(at, 4.0, colors().velocity);
             chart.text(at, Align2::LEFT_TOP, lang.pick("end", "final"));
         }
+        if !watching {
+            return;
+        }
+        let [latitude, longitude] = page.observer;
+        let at = [(longitude + 180.0).rem_euclid(360.0) - 180.0, latitude];
+        chart.dot(at, 5.0, colors().apsis);
+        chart.text(at, Align2::LEFT_BOTTOM, lang.pick("point", "punto"));
+        let search = Search {
+            input: state.input,
+            observer: page.observer,
+            minimum_deg: page.minimum_deg,
+            duration,
+            flattened: page.flattened,
+        };
+        if page.found.as_ref().is_none_or(|(old, _)| *old != search) {
+            let result = ground_passes(
+                &search.input,
+                search.observer,
+                search.minimum_deg,
+                search.duration,
+                search.flattened,
+            );
+            page.found = Some((search, result));
+        }
+        egui::ScrollArea::vertical()
+            .auto_shrink(false)
+            .show(ui, |ui| match &page.found {
+                Some((_, Ok(list))) => pass_table(ui, lang, list, reference),
+                Some((_, Err(error))) => {
+                    ui.colored_label(ui.visuals().error_fg_color, error.message(lang));
+                }
+                None => {}
+            });
     });
 }

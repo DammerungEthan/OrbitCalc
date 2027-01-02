@@ -11,6 +11,7 @@ use super::lab::date_fields;
 use super::widgets::{format_duration, format_number, value_field};
 use crate::app::OrbitState;
 use crate::net;
+use crate::visualization::Future;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Unit {
@@ -53,6 +54,8 @@ pub struct Forecast {
     /// The instant of the spacecraft's current position, UTC. With it, events
     /// are dated.
     reference: Option<Calendar>,
+    /// Show the predicted position on the drawing of the simulator.
+    marked: bool,
 }
 
 impl Default for Forecast {
@@ -64,7 +67,34 @@ impl Default for Forecast {
             rows: 12,
             flattened: false,
             reference: None,
+            marked: false,
         }
+    }
+}
+
+impl Forecast {
+    /// The instant of the spacecraft's current position, if the user gave it.
+    pub fn reference(&self) -> Option<Calendar> {
+        self.reference
+    }
+
+    /// The chosen time ahead, s.
+    fn seconds(&self) -> f64 {
+        self.ahead * self.unit.seconds()
+    }
+
+    /// The point to mark on the drawing: none if not asked for, if the orbit
+    /// cannot reach that time or if the spacecraft hits the body first.
+    pub fn mark(&self, lang: Lang, solution: &Solution) -> Option<Future> {
+        let predicted = predict(solution, self.seconds()).ok()?;
+        (self.marked && !predicted.after_impact).then(|| Future {
+            true_anomaly: predicted.true_anomaly,
+            label: lang.fill(
+                "In {time}",
+                "Dentro de {time}",
+                &[("time", &format_duration(predicted.after))],
+            ),
+        })
     }
 }
 
@@ -98,7 +128,7 @@ pub fn show(ui: &mut egui::Ui, state: &OrbitState, forecast: &mut Forecast) -> O
                 ui.add_space(8.0);
                 jump = future_state(ui, lang, solution, forecast);
                 flattening(ui, state, forecast);
-                let ahead = forecast.ahead * forecast.unit.seconds();
+                let ahead = forecast.seconds();
                 if let Some(date) = date_after(forecast.reference, ahead) {
                     ui.strong(date);
                 }
@@ -127,7 +157,7 @@ fn future_state(
             ui.selectable_value(&mut forecast.unit, unit, unit.symbol());
         }
     });
-    let p = match predict(solution, forecast.ahead * forecast.unit.seconds()) {
+    let p = match predict(solution, forecast.seconds()) {
         Ok(p) => p,
         Err(_) => {
             ui.colored_label(
@@ -205,6 +235,13 @@ fn future_state(
                 );
             }
         });
+    ui.checkbox(
+        &mut forecast.marked,
+        lang.pick(
+            "Mark this point on the drawing",
+            "Marcar este punto en el dibujo",
+        ),
+    );
     ui.button(lang.pick("Show in the simulator", "Ver en el simulador"))
         .clicked()
         .then(|| p.true_anomaly.to_degrees())
@@ -224,7 +261,7 @@ fn flattening(ui: &mut egui::Ui, state: &OrbitState, forecast: &mut Forecast) {
     if !forecast.flattened {
         return;
     }
-    match with_j2(&state.input, forecast.ahead * forecast.unit.seconds()) {
+    match with_j2(&state.input, forecast.seconds()) {
         Ok(later) => {
             ui.monospace(format!(
                 "Ω = {}°   ω = {}°   ν = {}°",
@@ -254,7 +291,7 @@ fn reference_date(ui: &mut egui::Ui, lang: Lang, forecast: &mut Forecast) {
 }
 
 /// The date `after` seconds from the reference, if there is one.
-fn date_after(reference: Option<Calendar>, after: f64) -> Option<String> {
+pub(super) fn date_after(reference: Option<Calendar>, after: f64) -> Option<String> {
     let reference = reference.filter(|c| c.date.is_valid())?;
     let julian_day = reference.julian_day() + after / 86_400.0;
     // Beyond some millennia a calendar date means nothing.
@@ -346,7 +383,7 @@ fn height_search(ui: &mut egui::Ui, lang: Lang, solution: &Solution, forecast: &
 
 /// Up to `rows + 1` predictions from now to the chosen time or the impact.
 fn series(solution: &Solution, forecast: &Forecast) -> Vec<Prediction> {
-    let end = forecast.ahead * forecast.unit.seconds();
+    let end = forecast.seconds();
     (0..=forecast.rows)
         .filter_map(|i| predict(solution, end * f64::from(i) / f64::from(forecast.rows)).ok())
         .filter(|p| !p.after_impact)
