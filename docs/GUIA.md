@@ -273,3 +273,42 @@ respuesta con un error menor del 0.5 %.
 - *Compartir…*, en el simulador, da un **código de órbita** de una línea para
   copiar y pegar, y *Exportar informe* escribe un informe en Markdown y una
   figura SVG junto a la ruta indicada.
+
+## Traza sobre el suelo
+
+La página **Traza** dibuja la latitud y longitud del punto que queda bajo la
+nave mientras el cuerpo gira (planetas y la Luna). No hay mapa: el meridiano
+cero se coloca ahora bajo el eje +X, así que importan la forma y el
+desplazamiento entre vueltas, no la longitud absoluta. Una órbita
+geoestacionaria ecuatorial es un punto; una órbita baja se desplaza al oeste.
+
+## Física avanzada
+
+Cada modelo va aparte, dice qué deja fuera y no cambia los resultados
+keplerianos del resto de la aplicación.
+
+- **Achatamiento (J2):** cuánto giran el nodo y el periapsis. Explica las
+  órbitas heliosíncronas y Molniya. Se puede añadir a la traza y a las
+  predicciones; viene desactivado.
+- **Rozamiento atmosférico** (solo la Tierra, órbitas elípticas): cuánto tarda
+  en caer. Usa una atmósfera media: tómalo como orden de magnitud.
+- **Tres cuerpos:** puntos de Lagrange y el movimiento de una partícula en el
+  plano de los dos cuerpos grandes.
+- **Entre planetas:** una transferencia con fecha de salida y duración (1800 a
+  2050): velocidades de exceso, C3 y Δv desde la órbita de espera.
+
+## Idiomas, aspecto y teclado
+
+En **Configuración**: inglés, español o portugués; tema claro u oscuro; colores
+aptos para daltonismo; y tamaño. Sin ratón: `Tab` y `Mayús+Tab` recorren los
+controles; `Ctrl+Re Pág` y `Ctrl+Av Pág` cambian de página. En el simulador,
+sin ningún control seleccionado: `W A S D` mueven o giran la vista, `+` y `−`
+acercan o alejan, `0` encuadra, `P` reproduce, coma y punto mueven la nave.
+Arrastrar elementos de la órbita sigue pidiendo ratón; sus valores se pueden
+escribir en los campos.
+
+## Versión web
+
+Es la misma aplicación en el navegador (necesita WebGL). La dirección de la
+página contiene la órbita: cópiala para compartirla. Lo que en el escritorio
+usa archivos (exportar, importar, informes) no está; el código de órbita sí.

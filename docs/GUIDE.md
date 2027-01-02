@@ -266,3 +266,41 @@ gives the same exercise and key on any computer. An answer within 0.5 % counts.
 - *Share…*, on the simulator, gives a one-line **orbit code** to copy and paste,
   and *Export report* writes a Markdown report and an SVG figure next to the
   path shown.
+
+## Ground track
+
+The **Ground track** page draws the latitude and longitude of the point under
+the spacecraft while the body turns (planets and the Moon). There is no map: the
+prime meridian is placed under the +X axis now, so read the shape and the shift
+between revolutions, not the absolute longitude. An equatorial geostationary
+orbit is one point; a low orbit drifts westwards.
+
+## Advanced physics
+
+Each model is separate, states what it leaves out, and changes none of the
+Keplerian results elsewhere.
+
+- **Flattening (J2):** how fast the node and periapsis turn. It explains
+  Sun-synchronous and Molniya orbits. It can be added to the ground track and to
+  predictions; it is off by default.
+- **Atmospheric drag** (Earth only, elliptic orbits): how long until it comes
+  down. It uses an average atmosphere: take it as an order of magnitude.
+- **Three bodies:** Lagrange points and the motion of a particle in the plane of
+  the two large bodies.
+- **Between planets:** a transfer with a departure date and duration (1800 to
+  2050): excess speeds, C3 and Δv from the parking orbit.
+
+## Languages, look and keyboard
+
+In **Settings**: English, Spanish or Portuguese; light or dark theme;
+colour-blind safe colours; and size. Without a mouse: `Tab` and `Shift+Tab` move
+between controls; `Ctrl+Page Up` and `Ctrl+Page Down` change page. On the
+simulator, with no control focused: `W A S D` move or turn the view, `+` and `−`
+zoom, `0` fits, `P` plays, comma and period move the spacecraft. Dragging parts
+of the orbit still needs a mouse; their values can be typed into the fields.
+
+## Web version
+
+The same application in the browser (it needs WebGL). The page address holds the
+orbit: copy it to share it. What uses files on the desktop (export, import,
+reports) is not there; the orbit code is.

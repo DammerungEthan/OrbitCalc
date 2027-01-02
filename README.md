@@ -21,7 +21,8 @@
 OrbitCalc is a desktop orbital mechanics calculator and visualizer written in
 Rust, for students, educators and space enthusiasts. Pick a central body, set the
 six orbital elements and get the drawing, the numbers and the formulas behind
-them, in English or Spanish. It works offline.
+them, in English, Spanish or Portuguese. It works offline, and it can also be
+built for the browser.
 
 ![The orbit simulator showing an elliptic orbit around Earth](docs/simulator.png)
 
@@ -50,8 +51,11 @@ around.
 | **Compare** | Pin an orbit and change another: differences, and a plain explanation of why. |
 | **Animation** | The spacecraft moves in orbital time, from real time to ×10 000 000. |
 | **Predictions** | State at a future time, next apsides, nodes and impact, when an altitude is reached, and a CSV table. |
+| **Ground track** | The path over a turning planet or the Moon. |
+| **Beyond two bodies** | J2 drift, atmospheric decay, Lagrange points and transfers between planets, each apart and with its limits stated. |
 | **Calculations** | Every result with its formula and the values that went into it. |
 | **Save and share** | The last orbit and view are restored; orbits export to and import from JSON. |
+| **Accessibility** | Keyboard control, light theme, colour-blind safe colours and interface size. |
 
 Built-in examples: low Earth, geostationary, Molniya, Sun-synchronous and Earth
 escape. Invalid input is explained next to the field, and you are warned when a
@@ -138,6 +142,18 @@ If you use either one, run it and say how it went in the
 [Windows issue](https://github.com/DammerungEthan/OrbitCalc/issues/1) or the [Wayland issue](https://github.com/DammerungEthan/OrbitCalc/issues/2). A short "it works" is
 useful too.
 
+## Web version
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.132   # as wasm-bindgen in Cargo.lock
+scripts/web.sh                                     # writes dist/web
+python3 -m http.server -d dist/web                 # then open localhost:8000
+```
+
+The address holds the orbit, so a link shares it. To publish it, enable GitHub
+Pages with *GitHub Actions* as the source and run the **Web** workflow.
+
 ## Use it as a library
 
 The physics is independent of the interface and works in SI units and radians:
@@ -180,7 +196,9 @@ hyperbolas).
 
 **Not for mission planning.** Real orbits drift from these results.
 
-- No N-body effects, oblateness (J2), drag, radiation pressure or maneuvers.
+- The simulator has no N-body effects, oblateness, drag or radiation pressure.
+  The **Advanced physics** page and the optional J2 drift are separate, simple
+  models of some of them.
 - `0 < |e − 1| < 1e-8` is rejected; use `e = 1` exactly.
 - Rectilinear (zero angular momentum) trajectories are not supported.
 - Double precision only.
@@ -227,7 +245,7 @@ Help is welcome, with or without an AI assistant. Start with
 ## Roadmap
 
 - **Now:** reports from Windows and Wayland users.
-- **Next:** a web version and the ground track.
+- **Next:** publish the web version.
 - **Laboratory:** look up real asteroids in JPL's public data, follow their
   published path in real time and compare it with the two-body prediction.
 

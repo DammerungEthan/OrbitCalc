@@ -54,10 +54,21 @@ testing on Windows and Wayland.
 - Phase D: worked substitutions, challenges and seeded exercises
   (`models/challenge.rs`, `models/exercise.rs`), orbit codes, and reports with
   an SVG figure (`models/code.rs`, `models/report.rs`). Figures are SVG only.
-- None of phases C and D is in a release yet.
+- Phase E: web version (`src/web.rs`, `web/`, `scripts/web.sh`) with the orbit
+  in the address; ground track (`ui/ground_track.rs`); keyboard control, light
+  theme, colour-blind safe colours and size (`visualization/palette.rs`);
+  Portuguese through a catalog keyed by the English text (`src/i18n/pt.rs`).
+- Phase F: J2 drift, atmospheric decay, three-body problem and Lagrange points,
+  interplanetary transfers (`ui/advanced/`, `models/perturbed.rs`,
+  `models/interplanetary.rs`). J2 is optional in predictions and ground track.
+- None of phases C to F is in a release yet.
 
 ## Pending
 
+- Publish the web version: enable GitHub Pages and run the `Web` workflow. It
+  has been tried locally in Firefox only.
+- The Portuguese text has not been reviewed by a native speaker.
+- Dragging on the 2D view has no keyboard equivalent (the fields do).
 - Open the application on Windows and on a Wayland session. The maintainer
   cannot, so reports are requested in [the Windows issue](https://github.com/DammerungEthan/OrbitCalc/issues/1) and
   [the Wayland issue](https://github.com/DammerungEthan/OrbitCalc/issues/2).
@@ -89,10 +100,10 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-96 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+105 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Phases E and F (approved on 2027-01-01). Release 0.4.0 waits for phase G. The Windows and Wayland issues had no reports on
-2027-01-01.
+Phase G (laboratory of real objects). Release 0.4.0 waits for it. The Windows and
+Wayland issues had no reports on 2027-01-01.
