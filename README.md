@@ -25,6 +25,10 @@ six orbital elements and get the drawing, the numbers and the formulas behind
 them, in English, Spanish or Portuguese. It works offline, and it also
 [runs in the browser](https://dammerungethan.github.io/OrbitCalc/).
 
+> **Pre-alpha.** The current version is 0.5.1: expect rough edges and changes. It
+> fixes a J2 position prediction that drifted hundreds of km a day in 0.5.0, so
+> update if you have that one.
+
 ![The orbit simulator showing an elliptic orbit around Earth](docs/simulator.png)
 
 ## Quick start
@@ -54,7 +58,7 @@ around.
 | **Real objects** | Follow asteroids from JPL data and compare their published path with the two-body prediction. |
 | **Predictions** | State at a future time, next apsides, nodes and impact, when an altitude is reached, and a CSV table. |
 | **Ground track** | The path over a turning planet or the Moon, and its passes over a point on the ground. |
-| **Learn** | Lessons with derivations, figures and questions; so far one pilot lesson, on the rocket equation. |
+| **Learn** | Lessons with derivations, figures and questions; so far one pilot lesson, on the rocket equation, written with AI and not yet reviewed by a person. |
 | **Beyond two bodies** | J2 drift, atmospheric decay, Lagrange points and transfers between planets, each apart and with its limits stated. |
 | **Calculations** | Every result with its formula and the values that went into it. |
 | **Save and share** | The last orbit and view are restored; orbits export to and import from JSON. |
@@ -137,8 +141,9 @@ the path of an already built binary.
 | Linux, X11 | Checked on a virtual display |
 | Linux, Wayland | Supported in the build, not yet tried: [help wanted](https://github.com/DammerungEthan/OrbitCalc/issues/2) |
 | Windows | Built and tested in CI, interface not yet tried by hand: [help wanted](https://github.com/DammerungEthan/OrbitCalc/issues/1) |
+| Web | Tried in Firefox and Edge |
 
-The application needs OpenGL; no dedicated GPU is required.
+The desktop application needs OpenGL; no dedicated GPU is required.
 
 **Can you help?** We have not been able to try OrbitCalc on Windows or Wayland.
 If you use either one, run it and say how it went in the
@@ -234,7 +239,7 @@ scripts/smoke.sh   # after a release build; needs Xvfb, scrot and python3
 | `src/physics/` | Keplerian mechanics and body data |
 | `src/models/` | Input in display units to results; predictions, orbit files, examples |
 | `src/ui/`, `src/visualization/` | `egui` pages and the 2D and 3D drawings |
-| `tests/` | Checks against reference values |
+| `tests/` | Checks against reference values, numerical integration of Newton's laws and JPL Horizons states |
 | `docs/` | User guides and screenshots |
 
 CI runs these checks on Linux and Windows. The design decisions and the
