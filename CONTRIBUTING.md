@@ -75,7 +75,7 @@ and in both languages, and **look**. Add a screenshot to the pull request. Updat
 - Commit messages in English, in the imperative: `Add equal-time sectors`.
 - Say what changed, why, how you checked it and what you could not check.
 - **You must say whether you used AI** (see below). This also applies to issues.
-- Contributions are published under the [MIT license](LICENSE).
+- Contributions are published under the [Apache 2.0 license](LICENSE).
 
 ## If you use an AI assistant
 

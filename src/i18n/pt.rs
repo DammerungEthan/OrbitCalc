@@ -675,8 +675,8 @@ pub const PT: &[(&str, &str)] = &[
         "Unidades SI internamente; km, km/s e graus na tela.",
     ),
     (
-        "For education. Not for mission planning. MIT license.",
-        "Para fins educativos. Não serve para planejar missões. Licença MIT.",
+        "For education. Not for mission planning. Apache 2.0 license.",
+        "Para fins educativos. Não serve para planejar missões. Licença Apache 2.0.",
     ),
     // Simulator and inputs.
     ("Orbital elements", "Elementos orbitais"),

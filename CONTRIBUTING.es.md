@@ -74,7 +74,7 @@ en los dos idiomas, y **míralo**. Añade una captura al *pull request*. Actuali
 - Mensajes de *commit* en inglés y en imperativo: `Add equal-time sectors`.
 - Di qué cambió, por qué, cómo lo comprobaste y qué no pudiste comprobar.
 - **Es obligatorio decir si usaste IA** (ver abajo). También en las *issues*.
-- Las contribuciones se publican bajo la [licencia MIT](LICENSE).
+- Las contribuciones se publican bajo la [licencia Apache 2.0](LICENSE).
 
 ## Si usas un asistente de IA
 

@@ -35,6 +35,7 @@ fi
 app=$work/OrbitCalc.AppDir
 install -Dm755 "$binary" "$app/usr/bin/orbitcalc"
 install -Dm644 LICENSE "$app/usr/share/licenses/orbitcalc/LICENSE"
+install -Dm644 NOTICE "$app/usr/share/licenses/orbitcalc/NOTICE"
 install -Dm644 "$here/orbitcalc.desktop" "$app/usr/share/applications/orbitcalc.desktop"
 install -Dm644 "$here/orbitcalc.svg" "$app/usr/share/icons/hicolor/scalable/apps/orbitcalc.svg"
 cp "$here/orbitcalc.desktop" "$here/orbitcalc.svg" "$app/"

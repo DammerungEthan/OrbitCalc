@@ -88,6 +88,7 @@ fn keys(ui: &mut egui::Ui, lang: Lang) {
 fn about(ui: &mut egui::Ui, lang: Lang) {
     ui.strong(lang.pick("About", "Acerca de"));
     ui.label(concat!("OrbitCalc ", env!("CARGO_PKG_VERSION")));
+    ui.label("© 2027 OrbitCalc contributors");
     ui.label(lang.pick(
         "Classical two-body (Keplerian) orbital mechanics.",
         "Mecánica orbital clásica de dos cuerpos (kepleriana).",
@@ -119,7 +120,7 @@ fn about(ui: &mut egui::Ui, lang: Lang) {
     }
     ui.add_space(6.0);
     ui.label(lang.pick(
-        "For education. Not for mission planning. MIT license.",
-        "Con fines educativos. No sirve para planificar misiones. Licencia MIT.",
+        "For education. Not for mission planning. Apache 2.0 license.",
+        "Con fines educativos. No sirve para planificar misiones. Licencia Apache 2.0.",
     ));
 }

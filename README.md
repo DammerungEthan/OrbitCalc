@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/DammerungEthan/OrbitCalc/actions/workflows/ci.yml"><img src="https://github.com/DammerungEthan/OrbitCalc/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="Apache 2.0 license"></a>
 </p>
 
 <p align="center">
@@ -252,4 +252,6 @@ Help is welcome, with or without an AI assistant. Start with
 
 ## License
 
-[MIT](LICENSE)
+[Apache 2.0](LICENSE). If you redistribute OrbitCalc, or something built from
+it, keep the credits in [NOTICE](NOTICE) where your users or readers can see
+them. Versions up to 0.4.0 were released under the MIT license.
