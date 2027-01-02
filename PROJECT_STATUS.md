@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Version 0.5.0.** Phases A to G of the plan are done, except hands-on testing
+**Version 0.5.1 (pre-alpha).** Phases A to G of the plan are done, except hands-on testing
 on Windows and Wayland.
 
 ## Completed
@@ -82,7 +82,7 @@ on Windows and Wayland.
   (`scripts/licenses.py`, shown in Settings and packaged), contact in the
   User-Agent sent to JPL, non-affiliation and AI notices, no OpenStax.
 
-- After 0.5.0, not released: independent verification (`tests/verification.rs`:
+- 0.5.1, published as a pre-release with the web version updated: independent verification (`tests/verification.rs`:
   Newton's laws integrated numerically, geometry written apart, JPL Horizons
   states), a fix of the `J2` position prediction, which used the osculating
   axis as the mean one and drifted hundreds of km a day, and links to send
@@ -91,16 +91,14 @@ on Windows and Wayland.
 
 ## Pending
 
-- **Next (noted 2027-01-02, not started):** commit, push to GitHub, release
-  0.5.1 marked as pre-alpha (it carries the `J2` prediction fix that 0.5.0
-  lacks) and update the web version.
 - The binaries of releases 0.2.0 to 0.4.0 lacked the third-party notices and
   were removed when 0.5.0 was published.
 - Other programs are also called OrbitCalc; no registration was found in a web
   search, which is not a trademark search.
 - The maintainer has to approve the pilot lesson before more are written.
 
-- The web version has been tried in Firefox only.
+- The web version has been tried in Firefox and, as reported by the maintainer
+  on 2027-01-02 with 0.5.0, in Edge, where it works well.
 - The Portuguese text has not been reviewed by a native speaker.
 - Open the application on Windows and on a Wayland session. The maintainer
   cannot, so reports are requested in [the Windows issue](https://github.com/DammerungEthan/OrbitCalc/issues/1) and
@@ -133,7 +131,7 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-130 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+149 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
