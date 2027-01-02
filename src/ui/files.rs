@@ -5,8 +5,12 @@ use std::path::{Path, PathBuf};
 
 use eframe::egui;
 use orbitcalc::i18n::Lang;
-use orbitcalc::models::{FileError, export_orbit, import_orbit};
+use orbitcalc::models::{
+    CodeError, FIGURE_MARK, FileError, REPORT_MARK, export_orbit, figure_svg, import_orbit,
+    orbit_code, read_code, report_markdown,
+};
 
+use super::widgets::format_number;
 use crate::app::OrbitState;
 
 /// Orbit files are a few hundred bytes.
@@ -18,12 +22,20 @@ enum Problem {
     Io(ErrorKind),
     /// Exporting would replace something that is not an orbit file.
     NotOurs,
+    Code(CodeError),
+    /// A report would replace a file that this program did not write.
+    ReportTaken,
 }
 
 impl Problem {
     fn message(self, lang: Lang) -> String {
         let text = match self {
             Self::Orbit(error) => return error.message(lang),
+            Self::Code(error) => return error.message(lang),
+            Self::ReportTaken => lang.pick(
+                "A file with that name exists and is not a report; nothing was written.",
+                "Ya existe un archivo con ese nombre que no es un informe; no se ha escrito nada.",
+            ),
             Self::Io(ErrorKind::NotFound) => lang.pick(
                 "No such file or folder.",
                 "No existe ese archivo o carpeta.",
@@ -49,6 +61,7 @@ impl Problem {
 enum Status {
     Exported,
     Imported,
+    Reported,
     Failed(Problem),
 }
 
@@ -56,6 +69,7 @@ pub struct Files {
     pub open: bool,
     path: String,
     status: Option<Status>,
+    code: String,
 }
 
 impl Default for Files {
@@ -65,6 +79,7 @@ impl Default for Files {
             open: false,
             path: home.join("orbit.json").display().to_string(),
             status: None,
+            code: String::new(),
         }
     }
 }
@@ -101,6 +116,28 @@ fn export(path: &Path, state: &OrbitState) -> Result<(), Problem> {
     std::fs::write(path, text).map_err(|error| Problem::Io(error.kind()))
 }
 
+/// Writes `name.md` and `name.svg` beside the orbit path.
+fn report(path: &Path, state: &OrbitState) -> Result<(), Problem> {
+    let solution = state
+        .solved
+        .as_ref()
+        .map_err(|error| Problem::Orbit(FileError::Orbit(*error)))?;
+    let markdown = path.with_extension("md");
+    let figure = path.with_extension("svg");
+    let name = figure.file_name().unwrap_or_default().to_string_lossy();
+    let text = report_markdown(&state.input, solution, state.lang, format_number, &name);
+    // Both are checked before either is written.
+    for (file, mark) in [(&markdown, REPORT_MARK), (&figure, FIGURE_MARK)] {
+        let ours = std::fs::read_to_string(file).is_ok_and(|old| old.starts_with(mark));
+        if file.exists() && !ours {
+            return Err(Problem::ReportTaken);
+        }
+    }
+    let io = |error: std::io::Error| Problem::Io(error.kind());
+    std::fs::write(&figure, figure_svg(solution, state.lang)).map_err(io)?;
+    std::fs::write(&markdown, text).map_err(io)
+}
+
 /// Returns `true` when an orbit was imported.
 pub fn show(ctx: &egui::Context, state: &mut OrbitState, files: &mut Files) -> bool {
     if !files.open {
@@ -110,7 +147,7 @@ pub fn show(ctx: &egui::Context, state: &mut OrbitState, files: &mut Files) -> b
     let mut imported = false;
     let modal = egui::Modal::new(egui::Id::unique("orbit_files")).show(ctx, |ui| {
         ui.set_width(440.0);
-        ui.heading(lang.pick("Orbit file", "Archivo de órbita"));
+        ui.heading(lang.pick("Share and export", "Compartir y exportar"));
         ui.add_space(6.0);
         ui.label(lang.pick("Path", "Ruta"));
         let edit = egui::TextEdit::singleline(&mut files.path).desired_width(f32::INFINITY);
@@ -137,8 +174,45 @@ pub fn show(ctx: &egui::Context, state: &mut OrbitState, files: &mut Files) -> b
                     Err(problem) => Status::Failed(problem),
                 });
             }
+            let label = lang.pick("Export report", "Exportar informe");
+            let hint = lang.pick(
+                "A Markdown report and an SVG figure, with the same name",
+                "Un informe en Markdown y una figura SVG, con el mismo nombre",
+            );
+            if ui.button(label).on_hover_text(hint).clicked() {
+                files.status = Some(match report(&resolve(&files.path), state) {
+                    Ok(()) => Status::Reported,
+                    Err(problem) => Status::Failed(problem),
+                });
+            }
             if ui.button(lang.pick("Close", "Cerrar")).clicked() {
                 files.open = false;
+            }
+        });
+        ui.separator();
+        ui.label(lang.pick("Orbit code", "Código de órbita"));
+        if let Ok(code) = orbit_code(&state.input) {
+            ui.monospace(&code);
+            if ui.button(lang.pick("Copy", "Copiar")).clicked() {
+                ui.ctx().copy_text(code);
+            }
+        }
+        ui.horizontal(|ui| {
+            let hint = lang.pick("Paste a code here", "Pega aquí un código");
+            let edit = egui::TextEdit::singleline(&mut files.code)
+                .hint_text(hint)
+                .desired_width(320.0);
+            ui.add(edit);
+            if ui.button(lang.pick("Load", "Cargar")).clicked() {
+                files.status = Some(match read_code(&files.code) {
+                    Ok(input) => {
+                        state.input = input;
+                        state.playback = None;
+                        imported = true;
+                        Status::Imported
+                    }
+                    Err(error) => Status::Failed(Problem::Code(error)),
+                });
             }
         });
         match files.status {
@@ -147,6 +221,9 @@ pub fn show(ctx: &egui::Context, state: &mut OrbitState, files: &mut Files) -> b
             }
             Some(Status::Imported) => {
                 ui.label(lang.pick("Orbit imported.", "Órbita importada."));
+            }
+            Some(Status::Reported) => {
+                ui.label(lang.pick("Report written.", "Informe escrito."));
             }
             Some(Status::Failed(problem)) => {
                 ui.colored_label(ui.visuals().error_fg_color, problem.message(lang));

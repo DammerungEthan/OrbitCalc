@@ -47,10 +47,14 @@ testing on Windows and Wayland.
 - Release 0.3.0 published with the phase B views, also before the hands-on
   testing below.
 
-- Phase C started: conversion between elements and the state vector
-  (`physics/state_vector.rs`), and launching the spacecraft by dragging the tip
-  of its velocity arrow in the 2D view (`models/launch.rs`,
-  `visualization/launch.rs`), with a preview and a one-step undo.
+- Phase C: elements from a state vector; launching the spacecraft and dragging
+  it and the apsides on the 2D view; chained burns with budget, undo and redo
+  (`models/maneuver.rs`); Hohmann and bi-elliptic assistant
+  (`physics/transfers.rs`).
+- Phase D: worked substitutions, challenges and seeded exercises
+  (`models/challenge.rs`, `models/exercise.rs`), orbit codes, and reports with
+  an SVG figure (`models/code.rs`, `models/report.rs`). Figures are SVG only.
+- None of phases C and D is in a release yet.
 
 ## Pending
 
@@ -85,9 +89,11 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-82 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+96 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Drag periapsis, apoapsis and spacecraft in the drawing (phase C). The Windows and Wayland issues had no reports on 2027-01-01.
+Release 0.4.0 with phases C and D, then phase E (web version, ground track,
+accessibility, third language). The Windows and Wayland issues had no reports on
+2027-01-01.

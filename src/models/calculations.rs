@@ -33,7 +33,8 @@ impl Calculation {
         }
         let mut text = self.template.to_owned();
         for input in &self.inputs {
-            let value = format!("{} {}", number(input.value), input.unit);
+            let space = if input.unit == "°" { "" } else { " " };
+            let value = format!("{}{space}{}", number(input.value), input.unit);
             let value = value.trim_end();
             // Degrees and pure numbers need no brackets.
             let value = if input.value < 0.0 {

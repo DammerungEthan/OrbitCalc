@@ -99,9 +99,22 @@ velocidad, el cambio `Δv`, la excentricidad y los ápsides, y avisa si choca co
 la superficie.
 
 Suelta para aplicar, o pulsa `Esc` para cancelar. Entonces la vista gira para que
-el nuevo periapsis quede a la derecha. *Deshacer lanzamiento*, a la izquierda,
+el nuevo periapsis quede a la derecha. *Deshacer arrastre*, a la izquierda,
 vuelve atrás un lanzamiento. Si fijas la órbita antes, sigue en pantalla para
 comparar.
+
+### Mover puntos de la órbita
+
+También en la vista 2D, arrastra:
+
+| Punto | Qué cambia | Qué se conserva |
+|---|---|---|
+| Nave | `ν` | La órbita |
+| Periapsis | Tamaño y `e` | Apoapsis, plano, `ν` (las abiertas conservan `e`) |
+| Apoapsis | Tamaño y `e` | Periapsis, plano, `ν` |
+
+El dibujo no cambia de escala mientras arrastras. `Esc` cancela, y *Deshacer
+arrastre* vuelve un cambio atrás. Un círculo no tiene ápsides que agarrar.
 
 ### Áreas iguales
 
@@ -234,3 +247,29 @@ Es un modelo ideal de **dos cuerpos**: no incluye achatamiento, atmósfera,
 presión de radiación, otros astros ni maniobras. Sirve para aprender y estimar,
 no para planificar misiones. Las fórmulas están en el
 [README](../README.md#mathematical-foundations).
+
+## Maniobras
+
+Añade maniobras una tras otra. Cada una dice dónde ocurre (este punto,
+periapsis, apoapsis o una anomalía verdadera) y su `Δv` a favor del movimiento,
+según la normal de la órbita y radial hacia fuera. La tabla muestra cada órbita
+resultante y la espera antes de cada maniobra; el `Δv` total se compara con tu
+presupuesto. *Deshacer* y *Rehacer* recorren tus cambios.
+
+El *asistente de transferencia* calcula transferencias de Hohmann o bielípticas
+entre órbitas circulares del mismo plano, y carga las maniobras.
+
+## Retos y ejercicios
+
+Cada *reto* da una órbita de partida, un objetivo y un límite de `Δv`; el
+programa comprueba tus maniobras. Los *ejercicios* salen de un número: el mismo
+número da el mismo ejercicio y la misma clave en cualquier equipo. Vale una
+respuesta con un error menor del 0.5 %.
+
+## Paso a paso, códigos e informes
+
+- *Paso a paso*, en la página de Cálculos, muestra cada fórmula con tus números
+  y unidades puestos.
+- *Compartir…*, en el simulador, da un **código de órbita** de una línea para
+  copiar y pegar, y *Exportar informe* escribe un informe en Markdown y una
+  figura SVG junto a la ruta indicada.

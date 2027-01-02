@@ -136,6 +136,9 @@ pub struct OrbitApp {
     state: OrbitState,
     view: View,
     forecast: ui::predictions::Forecast,
+    maneuvers: ui::maneuvers::Maneuvers,
+    challenges: ui::challenges::Challenges,
+    exercises: ui::exercises::Exercises,
     settings_open: bool,
     files: ui::files::Files,
     /// Last valid orbit, as file text.
@@ -169,6 +172,9 @@ impl OrbitApp {
             state,
             view,
             forecast: Default::default(),
+            maneuvers: Default::default(),
+            challenges: Default::default(),
+            exercises: Default::default(),
             settings_open: false,
             files: Default::default(),
             orbit_text: String::new(),
@@ -214,6 +220,18 @@ impl eframe::App for OrbitApp {
                     self.page = Page::Simulator;
                 }
             }
+            Page::Maneuvers => {
+                if let Some((start, end)) =
+                    ui::maneuvers::show(ui, &self.state, &mut self.maneuvers)
+                {
+                    self.state.pin(Some(start));
+                    self.state.input = end;
+                    self.page = Page::Simulator;
+                    self.view.fit();
+                }
+            }
+            Page::Challenges => ui::challenges::show(ui, lang, &mut self.challenges),
+            Page::Exercises => ui::exercises::show(ui, lang, &mut self.exercises),
             Page::ReferenceData => ui::reference_data::show(ui, lang),
         }
         if self.settings_open {

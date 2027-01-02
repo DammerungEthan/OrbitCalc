@@ -6,6 +6,7 @@ mod camera3d;
 mod curve;
 mod gesture;
 mod orbit_renderer;
+mod plan;
 mod renderer3d;
 mod spaces;
 
@@ -19,6 +20,7 @@ use camera3d::{Camera3, Preset};
 pub use gesture::Edit;
 use gesture::Gesture;
 use orbit_renderer::{Aim, Layers, Others};
+pub use plan::draw_plan;
 
 /// Zoom factor of the toolbar buttons.
 const ZOOM_STEP: f64 = 1.3;

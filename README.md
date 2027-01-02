@@ -81,6 +81,7 @@ trajectory would hit the body.
 |---|---|
 | Move the spacecraft | Drag the `ν` slider, or press **Play** |
 | Launch the spacecraft (2D) | Drag the tip of the velocity arrow; `Esc` cancels |
+| Move the spacecraft or an apsis (2D) | Drag it |
 | Zoom | Mouse wheel, or the **−** / **+** buttons |
 | Pan (2D) | Drag |
 | Rotate (3D) | Drag |
@@ -91,6 +92,13 @@ Inputs are in km, degrees and kg, with `.` as the decimal separator. The view
 follows the orbit until you zoom or pan; after that the scale stays fixed, so you
 can compare orbits. The [user guide](docs/GUIDE.md) explains every screen and how
 to read it.
+
+## Maneuvers and classroom use
+
+Chain impulsive burns against a `Δv` budget, plan Hohmann and bi-elliptic
+transfers, solve challenges the program checks, generate exercises from a seed,
+see each formula worked step by step, and share an orbit as a one-line code or a
+report with its figure.
 
 ## Installation
 
@@ -219,8 +227,7 @@ Help is welcome, with or without an AI assistant. Start with
 ## Roadmap
 
 - **Now:** reports from Windows and Wayland users.
-- **Next:** dragging periapsis, apoapsis and the spacecraft on the drawing.
-- **Later:** maneuvers and a web version.
+- **Next:** a web version and the ground track.
 - **Laboratory:** look up real asteroids in JPL's public data, follow their
   published path in real time and compare it with the two-body prediction.
 

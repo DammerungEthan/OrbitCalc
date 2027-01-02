@@ -100,10 +100,7 @@ fn orbit_sources(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, fil
                     }
                 }
             });
-        if ui
-            .button(lang.pick("Orbit file…", "Archivo de órbita…"))
-            .clicked()
-        {
+        if ui.button(lang.pick("Share…", "Compartir…")).clicked() {
             files.open = true;
         }
     });

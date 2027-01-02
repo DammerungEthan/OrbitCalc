@@ -96,8 +96,21 @@ the resulting orbit is drawn in red with its speed, the change `Δv`,
 eccentricity and apsides, and it warns if it hits the surface.
 
 Release to apply, or press `Esc` to cancel. The view then turns so that the new
-periapsis points right. *Undo launch*, on the left, goes back one launch. Pin
+periapsis points right. *Undo drag*, on the left, goes back one launch. Pin
 the orbit first to keep it on screen and compare.
+
+### Moving points of the orbit
+
+Also in the 2D view, drag:
+
+| Point | What changes | What stays |
+|---|---|---|
+| Spacecraft | `ν` | The orbit |
+| Periapsis | Size and `e` | Apoapsis, plane, `ν` (open orbits keep `e`) |
+| Apoapsis | Size and `e` | Periapsis, plane, `ν` |
+
+The picture does not rescale while you drag. `Esc` cancels, and *Undo drag*
+goes back one change. A circle has no apsides to grab.
 
 ### Equal areas
 
@@ -228,3 +241,28 @@ This is an ideal **two-body** model: no oblateness, atmosphere, radiation
 pressure, other bodies or maneuvers. It is for learning and estimating, not for
 mission planning. The formulas are in the
 [README](../README.md#mathematical-foundations).
+
+## Maneuvers
+
+Add burns one after another. Each says where it happens (this point, periapsis,
+apoapsis or a true anomaly) and its `Δv` along the motion, along the orbit
+normal and radially outwards. The table shows each resulting orbit and the wait
+before each burn; the total `Δv` is compared with your budget. *Undo* and *Redo*
+step through your changes.
+
+The *transfer assistant* computes Hohmann or bi-elliptic transfers between
+circular orbits in the same plane, and loads the burns for you.
+
+## Challenges and exercises
+
+*Challenges* give a starting orbit, a goal and a `Δv` limit; the program checks
+your burns. *Exercises* are questions generated from a number: the same number
+gives the same exercise and key on any computer. An answer within 0.5 % counts.
+
+## Step by step, codes and reports
+
+- *Step by step*, on the Calculations page, shows each formula with your numbers
+  and units put in.
+- *Share…*, on the simulator, gives a one-line **orbit code** to copy and paste,
+  and *Export report* writes a Markdown report and an SVG figure next to the
+  path shown.

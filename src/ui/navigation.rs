@@ -8,7 +8,7 @@ use super::Page;
 pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Page, settings_open: &mut bool) {
     egui::Panel::top("navigation").show(ui, |ui| {
         ui.add_space(4.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.heading("OrbitCalc");
             ui.separator();
             for (target, en, es) in [
@@ -20,6 +20,9 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Page, settings_open: &mut 
                 ),
                 (Page::Calculations, "Calculations", "Cálculos"),
                 (Page::Predictions, "Predictions", "Predicciones"),
+                (Page::Maneuvers, "Maneuvers", "Maniobras"),
+                (Page::Challenges, "Challenges", "Retos"),
+                (Page::Exercises, "Exercises", "Ejercicios"),
                 (Page::ReferenceData, "Reference Data", "Datos de referencia"),
             ] {
                 ui.selectable_value(page, target, lang.pick(en, es));
