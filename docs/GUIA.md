@@ -312,3 +312,29 @@ escribir en los campos.
 Es la misma aplicación en el navegador (necesita WebGL). La dirección de la
 página contiene la órbita: cópiala para compartirla. Lo que en el escritorio
 usa archivos (exportar, importar, informes) no está; el código de órbita sí.
+
+## Laboratorio: objetos reales
+
+Sigue asteroides y cometas con los datos públicos de JPL. Solo usa la red
+cuando lo pides.
+
+1. **Elige un objeto.** «Listar» muestra los que pasan cerca en los próximos
+   meses (LD = distancia lunar). O busca por nombre o número, elige la fecha y
+   pulsa «Descargar trayectoria».
+2. **Seguir:** distancia, velocidad y cuenta atrás al punto más cercano. «Tiempo
+   real» sigue el reloj si la tabla cubre el día de hoy.
+3. **Predicha y publicada:** desde el instante que elijas, OrbitCalc calcula la
+   órbita de dos cuerpos y mide cuánto se aparta de la publicada. El error nace
+   en cero y crece porque faltan el Sol (o la Tierra), la Luna y los planetas.
+4. **Alrededor del Sol:** Tierra, objeto y Sol juntos.
+
+Lo descargado se guarda y funciona sin conexión. También puedes importar una
+tabla de [Horizons](https://ssd.jpl.nasa.gov/horizons/app.html): tipo *Vector
+Table*, formato CSV, centro `500@399` (Tierra) o `500@10` (Sol). En la versión
+web solo existe la importación, pegando el texto.
+
+Las horas se muestran en UTC (la de los relojes) y TDB (la de JPL), separadas
+unos 69 s. Es una herramienta educativa: no calcula probabilidades de impacto ni
+sirve de alerta.
+
+En **Predicciones**, «Dar fechas» convierte los «dentro de» en día y hora.

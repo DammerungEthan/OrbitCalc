@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod net;
 mod ui;
 mod visualization;
 #[cfg(target_arch = "wasm32")]

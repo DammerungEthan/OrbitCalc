@@ -8,7 +8,9 @@ mod comparison;
 mod drag;
 mod examples;
 mod exercise;
+mod horizons;
 mod interplanetary;
+mod jpl;
 mod launch;
 mod maneuver;
 mod orbit;
@@ -25,7 +27,12 @@ pub use comparison::{Comparison, Reason, compare, explain};
 pub use drag::{Drag, drag};
 pub use examples::Example;
 pub use exercise::{Exercise, exercise};
+pub use horizons::{Center, Closest, Conic, HorizonsError, Sample, Trajectory, length};
 pub use interplanetary::{Flight, Trip, TripError, YEARS, fly};
+pub use jpl::{
+    Approach, JplError, Object, Search, approaches_url, parse_approaches, parse_search, search_url,
+    vectors_url,
+};
 pub use launch::launch;
 pub use maneuver::{
     Burn, BurnAt, ManeuverError, Plan, Step, circular_start, perform, run, total_delta_v,

@@ -37,6 +37,7 @@ pub mod orientation;
 pub mod representations;
 pub mod state_vector;
 pub mod three_body;
+pub mod time;
 pub mod transfers;
 
 pub use celestial_bodies::{BodyId, CelestialBody};

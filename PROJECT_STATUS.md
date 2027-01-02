@@ -2,8 +2,8 @@
 
 ## Current phase
 
-**Version 0.3: understanding orbits (phase B) complete.** The 0.1 phases (1–4) are done except hands-on
-testing on Windows and Wayland.
+**Version 0.4.0.** Phases A to G of the plan are done, except hands-on testing
+on Windows and Wayland.
 
 ## Completed
 
@@ -61,12 +61,13 @@ testing on Windows and Wayland.
 - Phase F: J2 drift, atmospheric decay, three-body problem and Lagrange points,
   interplanetary transfers (`ui/advanced/`, `models/perturbed.rs`,
   `models/interplanetary.rs`). J2 is optional in predictions and ground track.
-- None of phases C to F is in a release yet.
+- Phase G: laboratory of real objects (`physics/time.rs`, `models/horizons.rs`,
+  `models/jpl.rs`, `ui/lab/`, `net.rs`), with recorded JPL answers in
+  `tests/data/`; dated predictions.
 
 ## Pending
 
-- Publish the web version: enable GitHub Pages and run the `Web` workflow. It
-  has been tried locally in Firefox only.
+- The web version has been tried in Firefox only.
 - The Portuguese text has not been reviewed by a native speaker.
 - Dragging on the 2D view has no keyboard equivalent (the fields do).
 - Open the application on Windows and on a Wayland session. The maintainer
@@ -100,10 +101,9 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-105 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+115 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Phase G (laboratory of real objects). Release 0.4.0 waits for it. The Windows and
-Wayland issues had no reports on 2027-01-01.
+None approved. The Windows and Wayland issues had no reports on 2027-01-01.

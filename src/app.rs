@@ -174,6 +174,7 @@ pub struct OrbitApp {
     appearance: Appearance,
     ground_track: ui::ground_track::Track,
     advanced: ui::advanced::Advanced,
+    lab: ui::lab::Lab,
     files: ui::files::Files,
     /// Last valid orbit, as file text.
     orbit_text: String,
@@ -216,6 +217,7 @@ impl OrbitApp {
             appearance: session.appearance,
             ground_track: Default::default(),
             advanced: Default::default(),
+            lab: Default::default(),
             files: Default::default(),
             orbit_text: String::new(),
             saved: String::new(),
@@ -277,6 +279,7 @@ impl eframe::App for OrbitApp {
                 }
             }
             Page::GroundTrack => ui::ground_track::show(ui, &self.state, &mut self.ground_track),
+            Page::Laboratory => ui::lab::show(ui, lang, &mut self.lab),
             Page::Advanced => ui::advanced::show(ui, &self.state, &mut self.advanced),
             Page::Maneuvers => {
                 if let Some((start, end)) =

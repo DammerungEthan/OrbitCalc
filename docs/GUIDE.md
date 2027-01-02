@@ -304,3 +304,29 @@ of the orbit still needs a mouse; their values can be typed into the fields.
 The same application in the browser (it needs WebGL). The page address holds the
 orbit: copy it to share it. What uses files on the desktop (export, import,
 reports) is not there; the orbit code is.
+
+## Laboratory: real objects
+
+Follow asteroids and comets with JPL's public data. The network is used only
+when you ask.
+
+1. **Choose an object.** *List* shows those passing near in the coming months
+   (LD = lunar distance). Or search by name or number, pick a date and press
+   *Download trajectory*.
+2. **Follow:** distance, speed and countdown to the closest point. *Real time*
+   follows the clock when the table covers today.
+3. **Predicted vs published:** from the instant you choose, OrbitCalc computes
+   the two-body orbit and measures how far it drifts from the published path. The
+   error starts at zero and grows because the Sun (or Earth), Moon and planets
+   are left out.
+4. **Round the Sun:** Earth, object and Sun together.
+
+Downloads are kept and work offline. You can also import a
+[Horizons](https://ssd.jpl.nasa.gov/horizons/app.html) table: *Vector Table*, CSV
+format, centre `500@399` (Earth) or `500@10` (Sun). The web version only imports,
+from pasted text.
+
+Times are shown in UTC (clock time) and TDB (JPL's), about 69 s apart. It is an
+educational tool: no impact probabilities and no warnings.
+
+In **Predictions**, *Give dates* turns the "in …" times into dates.

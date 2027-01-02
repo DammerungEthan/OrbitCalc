@@ -1,0 +1,165 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              99942 Apophis (2004 MN4)         2027-Jan-01 17:09:41
+Rec #:   99942 (+COV) Soln.date: 2024-Jun-25_10:48:08   # obs: 7370 (2004-2022)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2459215.5 ! 2021-Jan-01.00 (TDB)         Residual RMS= .080135
+   EC= .1915216893501022   QR= .7458270478466523   TP= 2459101.0394224627
+   OM= 204.0389272089208   W=  126.6520518368553   IN= 3.336751320066756
+   A= .9225071817289903    MA= 127.3225632013606   ADIST= 1.099187315611328
+   PER= .88606             N= 1.112370442          ANGMOM= .016216289
+   DAN= 1.00339            DDN= .79749             L= 330.7375495
+   B= 2.6764541            MOID= .0003822          TP= 2020-Sep-08.5394224627
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= .170               ROTPER= 30.56
+   H= 19.09                G= .240                 B-V= n.a.
+                           ALBEDO= .350            STYP= Sq
+
+Non-default Earth gravity model (EOBL_LIM= au):
+   EOBL_LIM= 1.000                                 EOBL_MOD = 2x0 (J2 only)
+Asteroid non-gravitational force model (AMRAT= m^2/kg;A1,A2,A3=au/d^2;R0=au):
+   AMRAT=  0.
+   A1= 4.999999873689E-13  A2= -2.901766720242E-14 A3= 0.
+ Non-standard or simulated/proxy model:
+   ALN=  1.            NK=  0.       NM=  2.       NN=  5.093    R0=  1.
+
+ASTEROID comments: 
+1: soln ref.= JPL#220, PHA  OCC=0       radar(20 delay,30 Dop.)
+2: source=ORB
+*******************************************************************************
+
+
+*******************************************************************************
+Ephemeris / API_USER Fri Jan  1 17:09:41 2027 Pasadena, USA      / Horizons
+*******************************************************************************
+Target body name: 99942 Apophis (2004 MN4)        {source: JPL#220}
+Center body name: Sun (10)                        {source: DE441}
+Center-site name: BODY CENTER
+*******************************************************************************
+Start time      : A.D. 2029-Jan-01 00:00:00.0000 TDB
+Stop  time      : A.D. 2029-Jul-01 00:00:00.0000 TDB
+Step-size       : 14400 minutes
+*******************************************************************************
+Center geodetic : 0.0, 0.0, 0.0                   {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center radii    : 695700.0, 695700.0, 695700.0 km {Equator_a, b, pole_c}
+Small perturbers: Yes                             {source: SB441-N16}
+Output units    : KM-S
+Calendar mode   : Mixed Julian/Gregorian
+Output type     : GEOMETRIC cartesian states
+Output format   : 2 (position and velocity)
+Reference frame : Ecliptic of J2000.0
+*******************************************************************************
+Initial IAU76/J2000 heliocentric ecliptic osculating elements (au, days, deg.):
+  EPOCH=  2459215.5 ! 2021-Jan-01.00 (TDB)         Residual RMS= .080135       
+   EC= .1915216893501022   QR= .7458270478466523   TP= 2459101.0394224627      
+   OM= 204.0389272089208   W=  126.6520518368553   IN= 3.336751320066756       
+  Equivalent ICRF heliocentric cartesian coordinates (au, au/d):
+   X=-4.098530841632175E-01  Y= 9.070198866066711E-01  Z= 3.267919471115156E-01
+  VX=-1.507552412168823E-02 VY=-3.713559927658847E-03 VZ=-1.761867987218290E-03
+Asteroid physical parameters (km, seconds, rotational period in hours):        
+   GM= n.a.                RAD= .170               ROTPER= 30.56               
+   H= 19.09                G= .240                 B-V= n.a.                   
+Non-default Earth gravity model (EOBL_LIM= au):                                
+   EOBL_LIM= 1.000                                 EOBL_MOD = 2x0 (J2 only)    
+Asteroid non-gravitational force model (AMRAT= m^2/kg;A1,A2,A3=au/d^2;R0=au):  
+   AMRAT=  0.                                                                  
+   A1= 4.999999873689E-13  A2= -2.901766720242E-14 A3= 0.                      
+ Non-standard or simulated/proxy model:                                        
+   ALN=  1.            NK=  0.       NM=  2.       NN=  5.093    R0=  1.       
+*******************************************************************************
+            JDTDB,            Calendar Date (TDB),                      X,                      Y,                      Z,                     VX,                     VY,                     VZ,
+**************************************************************************************************************************************************************************************************
+$$SOE
+2462137.500000000, A.D. 2029-Jan-01 00:00:00.0000, -8.154236416760871E+07,  1.366488524485934E+08, -9.222563071805947E+06, -2.416758488266912E+01, -1.092440550917620E+01,  1.216028720591211E-02,
+2462147.500000000, A.D. 2029-Jan-11 00:00:00.0000, -1.013594993913791E+08,  1.256046913558965E+08, -9.101197666101061E+06, -2.163173563121062E+01, -1.456413192313512E+01,  2.664276049139573E-01,
+2462157.500000000, A.D. 2029-Jan-21 00:00:00.0000, -1.188040454892320E+08,  1.116155408106268E+08, -8.766515041685387E+06, -1.868581604455656E+01, -1.774028312916007E+01,  5.056409464763689E-01,
+2462167.500000000, A.D. 2029-Jan-31 00:00:00.0000, -1.335465263279372E+08,  9.508529363518333E+07, -8.232286325954471E+06, -1.538514522477595E+01, -2.044474487587902E+01,  7.280640046843194E-01,
+2462177.500000000, A.D. 2029-Feb-10 00:00:00.0000, -1.453002471522798E+08,  7.642616589702585E+07, -7.513734082275622E+06, -1.177405924666006E+01, -2.266585765664113E+01,  9.320316492510381E-01,
+2462187.500000000, A.D. 2029-Feb-20 00:00:00.0000, -1.538133948543717E+08,  5.606296459916487E+07, -6.627571545896290E+06, -7.889563687207204E+00, -2.438574218259490E+01,  1.115724022726763E+00,
+2462197.500000000, A.D. 2029-Mar-02 00:00:00.0000, -1.588642527074171E+08,  3.443942175761211E+07, -5.592221821772563E+06, -3.764927830002252E+00, -2.557813611605848E+01,  1.276972249399178E+00,
+2462207.500000000, A.D. 2029-Mar-12 00:00:00.0000, -1.602595914770053E+08,  1.202627445977692E+07, -4.428196661430615E+06,  5.665033569822612E-01, -2.620648457340501E+01,  1.413082691723089E+00,
+2462217.500000000, A.D. 2029-Mar-22 00:00:00.0000, -1.578365658651497E+08, -1.066906290824042E+07, -3.158615021791137E+06,  5.066958460457542E+00, -2.622214486339066E+01,  1.520697684776218E+00,
+2462227.500000000, A.D. 2029-Apr-01 00:00:00.0000, -1.514686274629263E+08, -3.309123218868367E+07, -1.809770391237682E+06,  9.689429256471598E+00, -2.556233568041224E+01,  1.595908711013229E+00,
+2462237.500000000, A.D. 2029-Apr-11 00:00:00.0000, -1.410731487292379E+08, -5.462146740716787E+07, -4.104127615578957E+05,  1.438819153404298E+01, -2.413430605121474E+01,  1.640773318438534E+00,
+2462247.500000000, A.D. 2029-Apr-21 00:00:00.0000, -1.257252637875533E+08, -7.596583651930098E+07,  7.493893104342408E+05,  2.038327222550182E+01, -2.421486176234846E+01,  1.179771593627264E+00,
+2462257.500000000, A.D. 2029-May-01 00:00:00.0000, -1.061991599364609E+08, -9.555724756176780E+07,  1.749943908268932E+06,  2.475703627477763E+01, -2.096643141284916E+01,  1.130018830620047E+00,
+2462267.500000000, A.D. 2029-May-11 00:00:00.0000, -8.309068746684758E+07, -1.119058722520371E+08,  2.689879204477452E+06,  2.862545698389294E+01, -1.671400224753490E+01,  1.038329359080502E+00,
+2462277.500000000, A.D. 2029-May-21 00:00:00.0000, -5.696704068619947E+07, -1.241727002190498E+08,  3.531179125113450E+06,  3.168640185803434E+01, -1.154069287126553E+01,  9.016718634478935E-01,
+2462287.500000000, A.D. 2029-May-31 00:00:00.0000, -2.865193077226035E+07, -1.316386056496794E+08,  4.235655352463350E+06,  3.365468878573504E+01, -5.643579544268540E+00,  7.224396566881539E-01,
+2462297.500000000, A.D. 2029-Jun-10 00:00:00.0000,  8.100454190563747E+05, -1.338049195702265E+08,  4.769441188546024E+06,  3.431389918373659E+01,  6.670990626788158E-01,  5.082524144242193E-01,
+2462307.500000000, A.D. 2029-Jun-20 00:00:00.0000,  3.023679718310073E+07, -1.304782681095445E+08,  5.107362496548235E+06,  3.356963696180661E+01,  7.003661290784671E+00,  2.714088922170137E-01,
+2462317.500000000, A.D. 2029-Jun-30 00:00:00.0000,  5.842882935287087E+07, -1.218111918894003E+08,  5.236261022053458E+06,  3.147753043674301E+01,  1.296514321246409E+01,  2.701695674170956E-02,
+$$EOE
+**************************************************************************************************************************************************************************************************
+ 
+TIME
+
+  Barycentric Dynamical Time ("TDB" or T_eph) output was requested. This
+continuous coordinate time is equivalent to the relativistic proper time
+of a clock at rest in a reference frame co-moving with the solar system
+barycenter but outside the system's gravity well. It is the independent
+variable in the solar system relativistic equations of motion.
+
+  TDB runs at a uniform rate of one SI second per second and is independent
+of irregularities in Earth's rotation.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+REFERENCE FRAME AND COORDINATES
+
+  Ecliptic at the standard reference epoch
+
+    Reference epoch: J2000.0
+    X-Y plane: adopted Earth orbital plane at the reference epoch
+               Note: IAU76 obliquity of 84381.448 arcseconds wrt ICRF X-Y plane
+    X-axis   : ICRF
+    Z-axis   : perpendicular to the X-Y plane in the directional (+ or -) sense
+               of Earth's north pole at the reference epoch.
+
+  Symbol meaning:
+
+    JDTDB    Julian Day Number, Barycentric Dynamical Time
+      X      X-component of position vector (km)
+      Y      Y-component of position vector (km)
+      Z      Z-component of position vector (km)
+      VX     X-component of velocity vector (km/sec)                           
+      VY     Y-component of velocity vector (km/sec)                           
+      VZ     Z-component of velocity vector (km/sec)                           
+
+ABERRATIONS AND CORRECTIONS
+
+ Geometric state vectors have NO corrections or aberrations applied.
+
+Computations by ...
+
+      Solar System Dynamics Group, Horizons On-Line Ephemeris System
+      4800 Oak Grove Drive, Jet Propulsion Laboratory
+      Pasadena, CA  91109   USA
+
+      General site: https://ssd.jpl.nasa.gov/
+      Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+      System news : https://ssd.jpl.nasa.gov/horizons/news.html
+      User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+      Connect     : 
+         Browser  https://ssd.jpl.nasa.gov/horizons/app.html#/
+         API      https://ssd-api.jpl.nasa.gov/doc/horizons.html
+         CLI      telnet localhost 6775 (details at location below)
+                  https://ssd.jpl.nasa.gov/horizons/horizons_tls_access.html
+         e-mail   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+         Scripts  https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+      Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+*******************************************************************************

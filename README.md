@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://dammerungethan.github.io/OrbitCalc/">Try it in the browser</a> ·
   <a href="docs/GUIDE.md">User guide</a> ·
   <a href="docs/GUIA.md">Guía en español</a>
 </p>
@@ -21,8 +22,8 @@
 OrbitCalc is a desktop orbital mechanics calculator and visualizer written in
 Rust, for students, educators and space enthusiasts. Pick a central body, set the
 six orbital elements and get the drawing, the numbers and the formulas behind
-them, in English, Spanish or Portuguese. It works offline, and it can also be
-built for the browser.
+them, in English, Spanish or Portuguese. It works offline, and it also
+[runs in the browser](https://dammerungethan.github.io/OrbitCalc/).
 
 ![The orbit simulator showing an elliptic orbit around Earth](docs/simulator.png)
 
@@ -50,6 +51,7 @@ around.
 | **Other views** | The velocity hodograph, the effective potential and the areas swept in equal times. |
 | **Compare** | Pin an orbit and change another: differences, and a plain explanation of why. |
 | **Animation** | The spacecraft moves in orbital time, from real time to ×10 000 000. |
+| **Real objects** | Follow asteroids from JPL data and compare their published path with the two-body prediction. |
 | **Predictions** | State at a future time, next apsides, nodes and impact, when an altitude is reached, and a CSV table. |
 | **Ground track** | The path over a turning planet or the Moon. |
 | **Beyond two bodies** | J2 drift, atmospheric decay, Lagrange points and transfers between planets, each apart and with its limits stated. |
@@ -151,8 +153,8 @@ scripts/web.sh                                     # writes dist/web
 python3 -m http.server -d dist/web                 # then open localhost:8000
 ```
 
-The address holds the orbit, so a link shares it. To publish it, enable GitHub
-Pages with *GitHub Actions* as the source and run the **Web** workflow.
+It is published at <https://dammerungethan.github.io/OrbitCalc/> by the **Web**
+workflow, run by hand. The address holds the orbit, so a link shares it.
 
 ## Use it as a library
 
@@ -202,6 +204,7 @@ hyperbolas).
 - `0 < |e − 1| < 1e-8` is rejected; use `e = 1` exactly.
 - Rectilinear (zero angular momentum) trajectories are not supported.
 - Double precision only.
+- The laboratory draws published JPL paths; its predictions are two-body only.
 - The 3D view draws the central body as a plain sphere, and its reference plane
   is not tied to any epoch.
 
@@ -245,9 +248,7 @@ Help is welcome, with or without an AI assistant. Start with
 ## Roadmap
 
 - **Now:** reports from Windows and Wayland users.
-- **Next:** publish the web version.
-- **Laboratory:** look up real asteroids in JPL's public data, follow their
-  published path in real time and compare it with the two-body prediction.
+- **Ideas:** the plan in [AGENTS.md](AGENTS.md).
 
 ## License
 

@@ -5,9 +5,12 @@ use orbitcalc::i18n::Lang;
 use orbitcalc::models::{
     Event, EventKind, Prediction, Solution, crossings, predict, upcoming_events, with_j2,
 };
+use orbitcalc::physics::time::Calendar;
 
+use super::lab::date_fields;
 use super::widgets::{format_duration, format_number, value_field};
 use crate::app::OrbitState;
+use crate::net;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Unit {
@@ -47,6 +50,9 @@ pub struct Forecast {
     rows: u32,
     /// Also show where the `J2` drift would leave the orbit.
     flattened: bool,
+    /// The instant of the spacecraft's current position, UTC. With it, events
+    /// are dated.
+    reference: Option<Calendar>,
 }
 
 impl Default for Forecast {
@@ -57,6 +63,7 @@ impl Default for Forecast {
             height_km: 5_000.0,
             rows: 12,
             flattened: false,
+            reference: None,
         }
     }
 }
@@ -87,11 +94,16 @@ pub fn show(ui: &mut egui::Ui, state: &OrbitState, forecast: &mut Forecast) -> O
                     "Movimiento ideal de dos cuerpos. Un satélite real se aparta: solo el \
                      achatamiento de la Tierra gira una órbita baja varios grados al día.",
                 ));
+                reference_date(ui, lang, forecast);
                 ui.add_space(8.0);
                 jump = future_state(ui, lang, solution, forecast);
                 flattening(ui, state, forecast);
+                let ahead = forecast.ahead * forecast.unit.seconds();
+                if let Some(date) = date_after(forecast.reference, ahead) {
+                    ui.strong(date);
+                }
                 ui.separator();
-                events(ui, lang, solution);
+                events(ui, lang, solution, forecast.reference);
                 ui.separator();
                 height_search(ui, lang, solution, forecast);
                 ui.separator();
@@ -227,6 +239,28 @@ fn flattening(ui: &mut egui::Ui, state: &OrbitState, forecast: &mut Forecast) {
     }
 }
 
+fn reference_date(ui: &mut egui::Ui, lang: Lang, forecast: &mut Forecast) {
+    let mut dated = forecast.reference.is_some();
+    let label = lang.pick(
+        "Give dates: the current position is at (UTC)",
+        "Dar fechas: la posición actual es del (UTC)",
+    );
+    if ui.checkbox(&mut dated, label).changed() {
+        forecast.reference = dated.then(|| Calendar::from_julian_day(net::now()));
+    }
+    if let Some(reference) = &mut forecast.reference {
+        date_fields(ui, reference, true);
+    }
+}
+
+/// The date `after` seconds from the reference, if there is one.
+fn date_after(reference: Option<Calendar>, after: f64) -> Option<String> {
+    let reference = reference.filter(|c| c.date.is_valid())?;
+    let julian_day = reference.julian_day() + after / 86_400.0;
+    // Beyond some millennia a calendar date means nothing.
+    (julian_day.abs() < 1e7).then(|| format!("{} UTC", Calendar::from_julian_day(julian_day)))
+}
+
 fn event_name(lang: Lang, kind: EventKind) -> &'static str {
     let (en, es) = match kind {
         EventKind::Periapsis => ("Periapsis", "Periapsis"),
@@ -240,7 +274,13 @@ fn event_name(lang: Lang, kind: EventKind) -> &'static str {
     lang.pick(en, es)
 }
 
-fn event_grid(ui: &mut egui::Ui, lang: Lang, id: &str, list: &[Event]) {
+fn event_grid(
+    ui: &mut egui::Ui,
+    lang: Lang,
+    id: &str,
+    list: &[Event],
+    reference: Option<Calendar>,
+) {
     egui::Grid::new(id)
         .num_columns(3)
         .striped(true)
@@ -258,12 +298,15 @@ fn event_grid(ui: &mut egui::Ui, lang: Lang, id: &str, list: &[Event]) {
                 ui.label(event_name(lang, event.kind));
                 ui.monospace(format_duration(event.after));
                 ui.monospace(format_number(event.radius / 1e3));
+                if let Some(date) = date_after(reference, event.after) {
+                    ui.monospace(date);
+                }
                 ui.end_row();
             }
         });
 }
 
-fn events(ui: &mut egui::Ui, lang: Lang, solution: &Solution) {
+fn events(ui: &mut egui::Ui, lang: Lang, solution: &Solution, reference: Option<Calendar>) {
     ui.strong(lang.pick("What happens next?", "¿Qué ocurrirá?"));
     let list = upcoming_events(solution);
     if list.is_empty() {
@@ -272,7 +315,7 @@ fn events(ui: &mut egui::Ui, lang: Lang, solution: &Solution) {
             "Nada por delante: no quedan ápsides ni nodos por alcanzar.",
         ));
     } else {
-        event_grid(ui, lang, "events", &list);
+        event_grid(ui, lang, "events", &list, reference);
     }
 }
 
@@ -297,7 +340,7 @@ fn height_search(ui: &mut egui::Ui, lang: Lang, solution: &Solution, forecast: &
              nunca cruza ninguna).",
         ));
     } else {
-        event_grid(ui, lang, "crossings", &list);
+        event_grid(ui, lang, "crossings", &list, forecast.reference);
     }
 }
 
