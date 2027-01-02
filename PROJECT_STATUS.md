@@ -47,6 +47,11 @@ testing on Windows and Wayland.
 - Release 0.3.0 published with the phase B views, also before the hands-on
   testing below.
 
+- Phase C started: conversion between elements and the state vector
+  (`physics/state_vector.rs`), and launching the spacecraft by dragging the tip
+  of its velocity arrow in the 2D view (`models/launch.rs`,
+  `visualization/launch.rs`), with a preview and a one-step undo.
+
 ## Pending
 
 - Open the application on Windows and on a Wayland session. The maintainer
@@ -80,9 +85,9 @@ Input validation lives in `physics` and `models`; there is no separate
 
 ## Test status
 
-70 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
+82 tests pass; clippy (`-D warnings`) and `fmt` are clean. The interface was
 checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-State vector to orbital elements (start of phase C). Check the Windows and Wayland issues for reports.
+Drag periapsis, apoapsis and spacecraft in the drawing (phase C). The Windows and Wayland issues had no reports on 2027-01-01.

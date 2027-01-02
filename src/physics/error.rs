@@ -41,6 +41,9 @@ pub enum OrbitError {
     #[error("{0} is only defined for elliptic orbits")]
     EllipticOnly(&'static str),
 
+    #[error("motion along a line through the central body does not define an orbit")]
+    Rectilinear,
+
     #[error("{name} is outside the range of double-precision numbers")]
     Overflow { name: &'static str },
 

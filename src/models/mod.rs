@@ -4,6 +4,7 @@
 mod calculations;
 mod comparison;
 mod examples;
+mod launch;
 mod orbit;
 mod playback;
 mod prediction;
@@ -12,6 +13,7 @@ mod saved;
 pub use calculations::{Calculation, CalculationGroup, Quantity, calculations};
 pub use comparison::{Comparison, Reason, compare, explain};
 pub use examples::Example;
+pub use launch::launch;
 pub use orbit::{
     CentralChoice, ErrorKind, Field, InputError, OrbitInput, SizeKind, Solution, SpacecraftResults,
 };

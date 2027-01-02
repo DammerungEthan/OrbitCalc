@@ -183,6 +183,9 @@ fn physics_message(lang: Lang, error: OrbitError) -> String {
             "{} queda fuera del rango de los números de doble precisión",
             lang.term(name)
         ),
+        OrbitError::Rectilinear => {
+            "un movimiento en línea recta hacia el cuerpo central no define una órbita".into()
+        }
         OrbitError::NoConvergence => "la ecuación de Kepler no convergió".into(),
         other => other.to_string(),
     }

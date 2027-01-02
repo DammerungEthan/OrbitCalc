@@ -87,6 +87,18 @@ so you can compare two orbits by changing a value.
 The boxes above hide reference lines, labels, radius vector or velocity. Labels
 with no free space hide themselves.
 
+### Launching the spacecraft
+
+In the 2D view, drag the tip of the red velocity arrow (*Velocity* must be
+ticked). The spacecraft stays where it is and gets the new velocity: the arrow's
+length is the speed, and its direction the direction of motion. While you drag,
+the resulting orbit is drawn in red with its speed, the change `Δv`,
+eccentricity and apsides, and it warns if it hits the surface.
+
+Release to apply, or press `Esc` to cancel. The view then turns so that the new
+periapsis points right. *Undo launch*, on the left, goes back one launch. Pin
+the orbit first to keep it on screen and compare.
+
 ### Equal areas
 
 Tick *Equal areas* (2D view) to see Kepler's second law. The orbit is cut into

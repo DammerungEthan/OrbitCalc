@@ -25,6 +25,8 @@ pub struct OrbitState {
     pub pinned: Option<Solution>,
     /// What `pinned` was solved from, to remember it.
     pub pinned_input: Option<OrbitInput>,
+    /// The input before the last launch and after it, to undo it.
+    pub launch: Option<(OrbitInput, OrbitInput)>,
 }
 
 impl OrbitState {
@@ -38,6 +40,7 @@ impl OrbitState {
             playback_speed: DEFAULT_SPEED,
             pinned: None,
             pinned_input: None,
+            launch: None,
         }
     }
 
@@ -45,6 +48,15 @@ impl OrbitState {
     pub fn pin(&mut self, input: Option<OrbitInput>) {
         self.pinned = input.and_then(|i| i.solve().ok());
         self.pinned_input = self.pinned.and(input);
+    }
+
+    /// The orbit to go back to, while the launched one is still shown. Moving
+    /// along it does not count as an edit.
+    pub fn before_launch(&self) -> Option<OrbitInput> {
+        let (before, after) = self.launch?;
+        let mut current = self.input;
+        current.true_anomaly_deg = after.true_anomaly_deg;
+        (current == after).then_some(before)
     }
 
     /// Solves again only if the input changed.

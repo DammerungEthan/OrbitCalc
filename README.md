@@ -80,6 +80,7 @@ trajectory would hit the body.
 | Action | How |
 |---|---|
 | Move the spacecraft | Drag the `ν` slider, or press **Play** |
+| Launch the spacecraft (2D) | Drag the tip of the velocity arrow; `Esc` cancels |
 | Zoom | Mouse wheel, or the **−** / **+** buttons |
 | Pan (2D) | Drag |
 | Rotate (3D) | Drag |
@@ -218,8 +219,8 @@ Help is welcome, with or without an AI assistant. Start with
 ## Roadmap
 
 - **Now:** reports from Windows and Wayland users.
-- **Next:** an orbit from a position and a velocity.
-- **Later:** dragging the orbit on the drawing, maneuvers, and a web version.
+- **Next:** dragging periapsis, apoapsis and the spacecraft on the drawing.
+- **Later:** maneuvers and a web version.
 - **Laboratory:** look up real asteroids in JPL's public data, follow their
   published path in real time and compare it with the two-body prediction.
 

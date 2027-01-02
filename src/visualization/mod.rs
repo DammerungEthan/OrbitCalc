@@ -4,18 +4,20 @@ mod annotations;
 mod camera;
 mod camera3d;
 mod curve;
+mod launch;
 mod orbit_renderer;
 mod renderer3d;
 mod spaces;
 
 use eframe::egui::{self, Color32, FontId, Sense, Vec2};
 use orbitcalc::i18n::Lang;
-use orbitcalc::models::{InputError, Solution};
+use orbitcalc::models::{InputError, OrbitInput, Solution};
 use serde::{Deserialize, Serialize};
 
 use camera::Camera;
 use camera3d::{Camera3, Preset};
-use orbit_renderer::Layers;
+use launch::Launcher;
+use orbit_renderer::{Aim, Layers, Others};
 
 /// Zoom factor of the toolbar buttons.
 const ZOOM_STEP: f64 = 1.3;
@@ -28,6 +30,7 @@ pub struct View {
     camera: Camera,
     layers: Layers,
     spaces: Spaces,
+    launcher: Launcher,
 }
 
 /// The extra representations shown under the orbit; hidden at first.
@@ -78,13 +81,21 @@ impl View {
         self.camera3.fit();
     }
 
+    /// Whether the user is aiming a launch.
+    pub fn is_launching(&self) -> bool {
+        self.launcher.holds_pointer()
+    }
+
+    /// Draws the view. Returns the orbit the user launched, on the frame the
+    /// arrow is released.
     pub fn show(
         &mut self,
         ui: &mut egui::Ui,
         lang: Lang,
+        input: &OrbitInput,
         solved: &Result<Solution, InputError>,
         ghost: Option<&Solution>,
-    ) {
+    ) -> Option<OrbitInput> {
         let mut button_zoom = 1.0;
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.three_d, false, "2D")
@@ -178,7 +189,8 @@ impl View {
                 );
                 let corner = canvas.center() - galley.size() / 2.0;
                 painter.galley(corner, galley, ui.visuals().error_fg_color);
-                return;
+                self.launcher = Launcher::Idle;
+                return None;
             }
         };
 
@@ -192,7 +204,9 @@ impl View {
             self.reset();
         }
 
+        let mut launched = None;
         if self.three_d {
+            self.launcher = Launcher::Idle;
             self.camera3.frame(
                 ghost
                     .map_or(0.0, renderer3d::framing_radius)
@@ -223,7 +237,17 @@ impl View {
         } else {
             self.camera
                 .frame(orbit_renderer::bounds(solution, ghost), canvas);
-            self.camera.pan(response.drag_delta());
+            // Only a visible arrow can be grabbed.
+            let shot = if self.layers.velocity {
+                self.launcher
+                    .update(ui, &response, self.camera, lang, input, solution)
+            } else {
+                self.launcher = Launcher::Idle;
+                None
+            };
+            if !self.launcher.holds_pointer() && shot.is_none() {
+                self.camera.pan(response.drag_delta());
+            }
             self.camera.zoom(button_zoom, canvas.center(), canvas);
             if let Some((factor, pointer)) = wheel {
                 self.camera.zoom(factor, pointer, canvas);
@@ -234,13 +258,29 @@ impl View {
                 self.camera,
                 lang,
                 solution,
-                ghost,
+                &Others {
+                    ghost,
+                    aim: shot.as_ref().filter(|shot| !shot.released).map(|shot| Aim {
+                        arrow: shot.arrow,
+                        text: shot.text.clone(),
+                        result: shot.outcome.as_ref().map(|(_, result)| result),
+                    }),
+                },
                 self.layers,
             );
+            if let Some(shot) = shot.filter(|shot| shot.released)
+                && let Some((new, _)) = shot.outcome
+            {
+                // The new orbit is drawn turned to its own periapsis: fit it.
+                self.camera.auto_fit = true;
+                launched = Some(new);
+                ui.ctx().request_repaint();
+            }
         }
         if below > 0.0 {
             show_spaces(ui, lang, solution, self.spaces, below);
         }
+        launched
     }
 
     fn reset(&mut self) {

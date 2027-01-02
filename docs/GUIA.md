@@ -89,6 +89,20 @@ escala queda fija, y así puedes comparar dos órbitas cambiando un valor.
 Las casillas superiores ocultan líneas de referencia, etiquetas, radio vector o
 velocidad. Si no hay sitio, algunas etiquetas se ocultan solas.
 
+### Lanzar la nave
+
+En la vista 2D, arrastra la punta de la flecha roja de velocidad (la casilla
+*Velocidad* debe estar marcada). La nave se queda donde está y recibe la
+velocidad nueva: la longitud de la flecha es la rapidez y su dirección, la del
+movimiento. Mientras arrastras se dibuja en rojo la órbita resultante, con su
+velocidad, el cambio `Δv`, la excentricidad y los ápsides, y avisa si choca con
+la superficie.
+
+Suelta para aplicar, o pulsa `Esc` para cancelar. Entonces la vista gira para que
+el nuevo periapsis quede a la derecha. *Deshacer lanzamiento*, a la izquierda,
+vuelve atrás un lanzamiento. Si fijas la órbita antes, sigue en pantalla para
+comparar.
+
 ### Áreas iguales
 
 Marca *Áreas iguales* (vista 2D) para ver la segunda ley de Kepler. La órbita se

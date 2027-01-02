@@ -36,8 +36,21 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
                     state.input = Default::default();
                     state.playback = None;
                 }
+                if let Some(before) = state.before_launch() {
+                    let undo = state.lang.pick("Undo launch", "Deshacer lanzamiento");
+                    if ui.button(undo).clicked() {
+                        state.input = before;
+                        state.launch = None;
+                        state.playback = None;
+                        view.fit();
+                    }
+                }
             });
         });
+    // The spacecraft must hold still while it is being aimed.
+    if view.is_launching() {
+        state.playback = None;
+    }
     state.refresh();
     // After the controls, so that an edit made this frame is picked up.
     let frame_seconds = ui.input(|i| i.stable_dt);
@@ -58,7 +71,12 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
                 });
         });
     egui::CentralPanel::default().show(ui, |ui| {
-        view.show(ui, state.lang, &state.solved, state.pinned.as_ref());
+        let ghost = state.pinned.as_ref();
+        if let Some(new) = view.show(ui, state.lang, &state.input, &state.solved, ghost) {
+            state.launch = Some((state.input, new));
+            state.input = new;
+            state.playback = None;
+        }
     });
 }
 

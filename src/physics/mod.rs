@@ -30,6 +30,7 @@ pub mod orbital_period;
 pub mod orbital_velocity;
 pub mod orientation;
 pub mod representations;
+pub mod state_vector;
 
 pub use celestial_bodies::{BodyId, CelestialBody};
 pub use error::OrbitError;

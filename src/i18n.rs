@@ -113,6 +113,7 @@ pub fn spanish(english: &str) -> Option<&'static str> {
         "semi-latus rectum" => "el semilado recto",
         "radius" => "el radio",
         "velocity" => "la velocidad",
+        "position" => "la posición",
         "circular velocity" => "la velocidad circular",
         "escape velocity" => "la velocidad de escape",
         "speed" => "la rapidez",

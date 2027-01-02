@@ -24,6 +24,10 @@ pub const TEXT: Color32 = Color32::from_gray(200);
 /// The pinned orbit.
 pub const GHOST: Color32 = Color32::from_rgb(190, 130, 200);
 
+/// Length of the velocity arrow at the present speed, points. Dragging its tip
+/// scales the speed by the same ratio.
+pub const VELOCITY_ARROW: f32 = 100.0;
+
 /// Smallest drawn radius of the central body, points.
 const MIN_BODY_RADIUS: f64 = 4.0;
 
@@ -151,6 +155,36 @@ fn caption_text(lang: Lang, solution: &Solution, ghost: Option<&Solution>) -> St
     text
 }
 
+/// What is drawn besides the orbit itself.
+#[derive(Default)]
+pub struct Others<'a> {
+    pub ghost: Option<&'a Solution>,
+    pub aim: Option<Aim<'a>>,
+}
+
+/// A launch being aimed: the arrow under the pointer and what it leads to.
+pub struct Aim<'a> {
+    /// Screen vector from the spacecraft to the tip of the arrow.
+    pub arrow: Vec2,
+    /// Lines that say what is being changed and what comes out.
+    pub text: String,
+    pub result: Option<&'a Solution>,
+}
+
+/// Screen positions of the spacecraft and of the tip of its velocity arrow.
+pub fn velocity_handle(solution: &Solution, camera: Camera, canvas: Rect) -> Option<(Pos2, Pos2)> {
+    let shape = solution.shape();
+    let nu = solution.elements.true_anomaly();
+    let [vx, vy] = orbital_velocity::velocity_perifocal(solution.mu, shape, nu).ok()?;
+    let at = camera.to_screen(
+        shape.point_at_parameter(spacecraft_parameter(shape, nu)),
+        canvas,
+    );
+    // True direction; fixed length, the magnitude is in the label.
+    let direction = Vec2::new(vx as f32, -vy as f32).normalized();
+    Some((at, at + direction * VELOCITY_ARROW))
+}
+
 struct Scene<'a> {
     painter: &'a Painter,
     canvas: Rect,
@@ -182,9 +216,17 @@ pub fn draw(
     camera: Camera,
     lang: Lang,
     solution: &Solution,
-    ghost: Option<&Solution>,
-    layers: Layers,
+    others: &Others<'_>,
+    mut layers: Layers,
 ) {
+    let Others { ghost, aim } = others;
+    let (ghost, aim) = (*ghost, aim.as_ref());
+    // The aimed arrow takes the place of the present one, and the sectors would
+    // bury the preview.
+    if aim.is_some() {
+        layers.velocity = false;
+        layers.areas = false;
+    }
     let far = [
         canvas.left_top(),
         canvas.right_top(),
@@ -211,7 +253,10 @@ pub fn draw(
     let caption = painter.text(
         canvas.left_top() + Vec2::new(10.0, 8.0),
         Align2::LEFT_TOP,
-        caption_text(lang, solution, ghost),
+        aim.map_or_else(
+            || caption_text(lang, solution, ghost),
+            |aim| aim.text.clone(),
+        ),
         FontId::proportional(12.0),
         Color32::from_gray(140),
     );
@@ -230,6 +275,16 @@ pub fn draw(
     }
     orbit_curve(&scene, solution);
     apsides(&scene, &mut labels, layers.labels);
+    if let Some(aim) = aim {
+        if let Some(result) = aim.result {
+            aimed_orbit(&scene, solution, result);
+        }
+        if let Some((at, _)) = velocity_handle(solution, camera, canvas) {
+            let tip = at + aim.arrow;
+            painter.line_segment([at, tip], Stroke::new(2.0, VELOCITY));
+            arrow_head(painter, tip, aim.arrow.normalized(), 9.0, VELOCITY);
+        }
+    }
     spacecraft(&scene, &mut labels, solution, layers);
     scale_bar(painter, &mut labels, canvas, camera.scale(), TEXT);
     labels.draw(painter);
@@ -365,6 +420,23 @@ fn pinned_orbit(
         let name = scene.lang.pick("pinned", "fijada");
         labels_out.add(Priority::Quantity, at, Vec2::new(-8.0, 12.0), name, GHOST);
     }
+}
+
+/// The orbit a launch would give, in the plane of the present one.
+fn aimed_orbit(scene: &Scene<'_>, solution: &Solution, result: &Solution) {
+    let limit = result.shape().parameter_at_radius(scene.reach);
+    let point = ghost_curve(solution, result);
+    let points = sample(
+        |u| scene.at(point(u)),
+        -limit,
+        limit,
+        scene.canvas,
+        f32::INFINITY,
+    );
+    scene.painter.add(Shape::line(
+        points.into_iter().map(|(_, position)| position).collect(),
+        Stroke::new(2.0, VELOCITY),
+    ));
 }
 
 fn orbit_curve(scene: &Scene<'_>, solution: &Solution) {
@@ -561,11 +633,9 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
     }
 
     if layers.velocity
-        && let Ok([vx, vy]) = orbital_velocity::velocity_perifocal(solution.mu, shape, nu)
+        && let Some((_, tip)) = velocity_handle(solution, scene.camera, scene.canvas)
     {
-        // True direction; fixed length, the magnitude is in the label.
-        let direction = Vec2::new(vx as f32, -vy as f32).normalized();
-        let tip = at + direction * 60.0;
+        let direction = (tip - at).normalized();
         scene
             .painter
             .line_segment([at, tip], Stroke::new(2.0, VELOCITY));
