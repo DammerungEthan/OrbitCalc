@@ -12,6 +12,7 @@
 //! ::derivation Title
 //! ... ::end
 //! ::figure name
+//! ::open tool
 //! ::question choice | number generator
 //! prompt
 //! - a wrong option
@@ -25,6 +26,7 @@ use crate::physics::BodyId;
 use crate::physics::rocket::{
     STANDARD_GRAVITY, delta_v, exhaust_speed, propellant, single_stage_limit, vertical_delta_v,
 };
+use crate::physics::transfers::hohmann;
 
 use super::exercise::Random;
 
@@ -34,8 +36,13 @@ pub enum Block {
     Text(String),
     Item(String),
     Formula(String),
-    Derivation { title: String, blocks: Vec<Block> },
+    Derivation {
+        title: String,
+        blocks: Vec<Block>,
+    },
     Figure(String),
+    /// A button to a page of the program, to apply what was read.
+    Open(String),
     Question(Question),
 }
 
@@ -163,6 +170,11 @@ fn blocks<'a>(
                 title: title.to_owned(),
                 blocks: inner,
             }))
+        } else if let Some(tool) = text.strip_prefix("::open ") {
+            if tool != "maneuvers" {
+                return Err(fail("unknown tool"));
+            }
+            Some(Some(Block::Open(tool.to_owned())))
         } else if let Some(name) = text.strip_prefix("::figure ") {
             Some(Some(Block::Figure(name.to_owned())))
         } else if let Some(kind) = text.strip_prefix("::question ") {
@@ -322,6 +334,22 @@ pub fn numbers(generator: &str, seed: u64) -> Option<Numbers> {
             Some(Numbers {
                 values: vec![("isp", isp), ("empty_t", empty), ("dv", dv)],
                 answer: propellant(ve, empty, dv),
+                unit: "t",
+            })
+        }
+        "transfer" => {
+            let from = random.pick(6_600, 100, 15);
+            let to = random.pick(20_000, 1_000, 23);
+            let empty = random.pick(2, 1, 15);
+            let transfer = hohmann(BodyId::Earth.data().mu, from * 1e3, to * 1e3).ok()?;
+            Some(Numbers {
+                values: vec![
+                    ("isp", isp),
+                    ("empty_t", empty),
+                    ("from_km", from),
+                    ("to_km", to),
+                ],
+                answer: propellant(ve, empty, transfer.total()),
                 unit: "t",
             })
         }

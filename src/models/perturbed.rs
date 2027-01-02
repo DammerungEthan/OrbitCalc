@@ -6,7 +6,7 @@ use crate::physics::anomalies::{
     eccentric_from_true, mean_from_eccentric, solve_kepler_elliptic, true_from_eccentric,
 };
 use crate::physics::ground_track::{Pass, elevation, passes, sub_point};
-use crate::physics::oblateness::{Drift, drift, j2};
+use crate::physics::oblateness::{Drift, drift, j2, mean_semi_major_axis};
 use crate::physics::orbital_period::{time_from_periapsis, true_anomaly_at};
 use crate::physics::{BodyId, OrbitError};
 
@@ -69,7 +69,21 @@ pub fn with_j2(input: &OrbitInput, after: f64) -> Result<OrbitInput, ModelError>
     let rates = j2_drift(input, &solution)?;
     let e = solution.shape().eccentricity();
     let ecc = eccentric_from_true(solution.elements.true_anomaly(), e);
-    let mean = mean_from_eccentric(ecc, e) + (solution.mean_motion + rates.mean_anomaly) * after;
+    // The rate of the mean anomaly comes from the mean axis, not from the one of
+    // this instant.
+    let body = planet(input)?;
+    let nu_now = solution.elements.true_anomaly();
+    let axis = mean_semi_major_axis(
+        j2(body).ok_or(ModelError::UnknownBody)?,
+        body.data().radius,
+        solution.shape(),
+        solution.elements.inclination(),
+        solution.elements.argument_of_periapsis() + nu_now,
+        nu_now,
+    )
+    .map_err(ModelError::Physics)?;
+    let motion = (solution.mu / axis).sqrt() / axis;
+    let mean = mean_from_eccentric(ecc, e) + (motion + rates.mean_anomaly) * after;
     let nu = true_from_eccentric(
         solve_kepler_elliptic(mean, e).map_err(ModelError::Physics)?,
         e,

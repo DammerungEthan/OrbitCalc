@@ -33,7 +33,9 @@ pub struct Learn {
     /// Index in `LESSONS` of the one being read.
     open: usize,
     attempts: BTreeMap<String, Attempt>,
-    figure: figures::Rocket,
+    figures: figures::Figures,
+    /// A page the reader asked to go to.
+    open_tool: Option<Tool>,
     /// Questions answered right, as `lesson:number`. Remembered.
     pub solved: BTreeSet<String>,
 }
@@ -45,6 +47,12 @@ impl Learn {
             ..Default::default()
         }
     }
+}
+
+/// A page of the program that a lesson sends the reader to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tool {
+    Maneuvers,
 }
 
 fn module_name(lang: Lang, module: usize) -> &'static str {
@@ -207,9 +215,11 @@ fn blocks(ui: &mut egui::Ui, page: &mut Page<'_>, list: &[Block], learn: &mut Le
                     .id_salt((page.id, title))
                     .show(ui, |ui| blocks(ui, page, inner, learn));
             }
-            Block::Figure(name) => {
-                if name == "rocket_equation" {
-                    learn.figure.show(ui, page.lang);
+            Block::Figure(name) => learn.figures.show(ui, page.lang, name),
+            Block::Open(_) => {
+                let text = page.lang.pick("Open Maneuvers", "Abrir Maniobras");
+                if ui.button(text).clicked() {
+                    learn.open_tool = Some(Tool::Maneuvers);
                 }
             }
             Block::Question(q) => {
@@ -269,7 +279,8 @@ fn index(ui: &mut egui::Ui, lang: Lang, learn: &mut Learn) {
     }
 }
 
-pub fn show(ui: &mut egui::Ui, lang: Lang, learn: &mut Learn) {
+/// Returns the page to go to, if the reader asked for one.
+pub fn show(ui: &mut egui::Ui, lang: Lang, learn: &mut Learn) -> Option<Tool> {
     egui::Panel::left("modules")
         .default_size(300.0)
         .show(ui, |ui| {
@@ -322,9 +333,12 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, learn: &mut Learn) {
                     number: 0,
                 };
                 blocks(ui, &mut page, &lesson.blocks, learn);
+                ui.add_space(12.0);
+                crate::ui::feedback::lesson(ui, lang, entry.id);
                 ui.add_space(24.0);
             });
     });
+    learn.open_tool.take()
 }
 
 #[cfg(test)]

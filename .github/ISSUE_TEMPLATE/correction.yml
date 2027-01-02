@@ -1,0 +1,27 @@
+name: Correction / Corrección
+description: A wrong figure, formula or text / Una cifra, fórmula o texto equivocado
+labels: ["bug"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where / Dónde
+      description: Page or lesson / Página o lección
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What is wrong and what it should say / Qué está mal y qué debería decir
+      description: With the numbers you entered, if any. / Con los números que metiste, si los hay.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Source / Fuente
+      description: A book and chapter, or your own working. / Un libro y capítulo, o tu propio cálculo.
+  - type: input
+    attributes:
+      label: AI use / Uso de IA
+      description: Name the tool and what it did, or write "No AI used". / Nombra la herramienta y qué hizo, o escribe «No se usó IA».
+    validations:
+      required: true

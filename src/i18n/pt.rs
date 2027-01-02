@@ -1053,4 +1053,36 @@ pub const PT: &[(&str, &str)] = &[
         "Desenvolvido com ajuda de IA. Sem afiliação, patrocínio nem apoio da NASA, do JPL, do Caltech nem dos autores das obras citadas.",
     ),
     ("Licences", "Licenças"),
+    ("Send feedback", "Enviar melhorias"),
+    ("Suggest an improvement", "Propor uma melhoria"),
+    (
+        "Correct a figure, formula or text",
+        "Corrigir um número, fórmula ou texto",
+    ),
+    ("Report a fault", "Avisar de uma falha"),
+    (
+        "They open on GitHub, which needs a free account.",
+        "Abrem no GitHub, que pede uma conta gratuita.",
+    ),
+    (
+        "Something wrong or unclear in this lesson? Send a correction",
+        "Algo errado ou confuso nesta lição? Envie uma correção",
+    ),
+    ("Improvements and corrections", "Melhorias e correções"),
+    ("Open Maneuvers", "Abrir Manobras"),
+    (
+        "Parts the propellant leaves in",
+        "Partes em que o propelente sai",
+    ),
+    ("Added up", "Somando"),
+    ("Formula", "Fórmula"),
+    ("Difference", "Diferença"),
+    ("m/s against tonnes burnt", "m/s contra toneladas queimadas"),
+    ("Burn time (s)", "Duração da queima (s)"),
+    ("Thrust / weight at lift-off", "Empuxo / peso na decolagem"),
+    (
+        "With less thrust than weight it would not leave the ground.",
+        "Com menos empuxo que peso, não sairia do chão.",
+    ),
+    ("m/s against seconds", "m/s contra segundos"),
 ];

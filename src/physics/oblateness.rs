@@ -38,6 +38,35 @@ pub struct Drift {
     pub mean_anomaly: f64,
 }
 
+/// The mean semi-major axis behind an osculating one, to first order in `J2`.
+/// The secular rates apply to it: the osculating value swings within each
+/// revolution, and taking it as the mean one builds up an error along the track.
+///
+/// The total energy is conserved, `−μ/2a − R = −μ/2ā − ⟨R⟩`, with the
+/// disturbing potential `R = μ·J2·Re²/(2r³)·(1 − 3 sin²i sin²u)` and `⟨R⟩` its
+/// average over a revolution. `latitude_argument` is `u = ω + ν`.
+pub fn mean_semi_major_axis(
+    j2: f64,
+    radius: f64,
+    shape: OrbitShape,
+    inclination: f64,
+    latitude_argument: f64,
+    true_anomaly: f64,
+) -> Result<f64, OrbitError> {
+    positive("radius", radius)?;
+    let e = shape.eccentricity();
+    let Some(a) = shape.semi_major_axis().filter(|_| e < 1.0) else {
+        return Err(OrbitError::EllipticOnly("the J2 drift"));
+    };
+    let r = shape.radius(true_anomaly)?;
+    let sin2 = inclination.sin().powi(2);
+    let level = 1.0 - 1.5 * sin2;
+    let now = (a / r).powi(3) * (level + 1.5 * sin2 * (2.0 * latitude_argument).cos());
+    let average = level / ((1.0 - e) * (1.0 + e)).powf(1.5);
+    let mean = a - j2 * radius * radius / a * (now - average);
+    positive("semi-major axis", checked("semi-major axis", mean)?)
+}
+
 /// `radius` is the equatorial radius of the central body, m. Elliptic orbits
 /// only.
 pub fn drift(

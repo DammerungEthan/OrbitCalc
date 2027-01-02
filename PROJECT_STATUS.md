@@ -82,8 +82,18 @@ on Windows and Wayland.
   (`scripts/licenses.py`, shown in Settings and packaged), contact in the
   User-Agent sent to JPL, non-affiliation and AI notices, no OpenStax.
 
+- After 0.5.0, not released: independent verification (`tests/verification.rs`:
+  Newton's laws integrated numerically, geometry written apart, JPL Horizons
+  states), a fix of the `J2` position prediction, which used the osculating
+  axis as the mean one and drifted hundreds of km a day, and links to send
+  improvements and corrections. The pilot lesson gained two more interactive
+  figures and an exercise solved with the Maneuvers page.
+
 ## Pending
 
+- **Next (noted 2027-01-02, not started):** commit, push to GitHub, release
+  0.5.1 marked as pre-alpha (it carries the `J2` prediction fix that 0.5.0
+  lacks) and update the web version.
 - The binaries of releases 0.2.0 to 0.4.0 lacked the third-party notices and
   were removed when 0.5.0 was published.
 - Other programs are also called OrbitCalc; no registration was found in a web

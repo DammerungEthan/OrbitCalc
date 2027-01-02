@@ -1,6 +1,10 @@
 name: Idea or question / Idea o pregunta
 description: Propose an improvement or ask something / Propón una mejora o pregunta algo
 body:
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versión
   - type: textarea
     attributes:
       label: Your idea or question / Tu idea o pregunta

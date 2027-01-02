@@ -9,6 +9,7 @@ body:
     validations:
       required: true
   - type: input
+    id: version
     attributes:
       label: System and version / Sistema y versión
       placeholder: Windows 11, OrbitCalc 0.3.0

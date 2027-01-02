@@ -28,7 +28,7 @@ fn texts(block: &Block) -> (Vec<String>, Vec<String>) {
         Block::Heading(text) | Block::Text(text) | Block::Item(text) => texts.push(text.clone()),
         Block::Formula(source) => formulas.push(source.clone()),
         Block::Derivation { title, .. } => texts.push(title.clone()),
-        Block::Figure(_) => {}
+        Block::Figure(_) | Block::Open(_) => {}
         Block::Question(q) => {
             texts.push(q.prompt.clone());
             texts.push(q.explanation.clone());
@@ -130,4 +130,21 @@ fn numeric_questions_repeat_by_seed_and_check_the_answer() {
         }
     }
     assert!(numbers("unknown", 1).is_none());
+}
+
+#[test]
+fn the_transfer_exercise_matches_a_separate_working() {
+    let mu = 3.986_004_355_07e14;
+    for seed in 0..200 {
+        let data = numbers("transfer", seed).unwrap();
+        let value = |name: &str| data.values.iter().find(|(n, _)| *n == name).unwrap().1;
+        let (r1, r2) = (value("from_km") * 1e3, value("to_km") * 1e3);
+        // Vis-viva on the ellipse between both circles.
+        let a = (r1 + r2) / 2.0;
+        let on = |r: f64| (mu * (2.0 / r - 1.0 / a)).sqrt();
+        let total = (on(r1) - (mu / r1).sqrt()).abs() + ((mu / r2).sqrt() - on(r2)).abs();
+        let want = value("empty_t") * ((total / (value("isp") * 9.806_65)).exp() - 1.0);
+        assert!((data.answer / want - 1.0).abs() < 1e-6, "seed {seed}");
+        assert!(data.accepts(want));
+    }
 }

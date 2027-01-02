@@ -5,6 +5,7 @@ pub mod calculations;
 pub mod challenges;
 mod comparison;
 pub mod exercises;
+pub mod feedback;
 pub mod files;
 pub mod ground_track;
 pub mod lab;

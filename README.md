@@ -243,6 +243,9 @@ in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## Contributing
 
+Found a mistake or have an idea? Use **Send feedback** in the application, or
+open the [issue forms](https://github.com/DammerungEthan/OrbitCalc/issues/new/choose).
+
 Help is welcome, with or without an AI assistant. Start with
 [CONTRIBUTING.md](CONTRIBUTING.md) ([en español](CONTRIBUTING.es.md)).
 

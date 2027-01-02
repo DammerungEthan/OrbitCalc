@@ -15,6 +15,28 @@ pub fn delta_v(exhaust_speed: f64, initial: f64, final_mass: f64) -> f64 {
     exhaust_speed * (initial / final_mass).ln()
 }
 
+/// The same burn added up piece by piece, without the logarithm: the propellant
+/// leaves in `steps` equal parts and each gives `v_e·dm/m`, with `m` the mass
+/// before it. Returns `[mass, speed gained]` after each part; the total tends to
+/// [`delta_v`] from below as the parts get smaller.
+pub fn burn_in_steps(
+    exhaust_speed: f64,
+    initial: f64,
+    final_mass: f64,
+    steps: u32,
+) -> Vec<[f64; 2]> {
+    let steps = steps.max(1);
+    let part = (initial - final_mass) / f64::from(steps);
+    let mut speed = 0.0;
+    std::iter::once([initial, 0.0])
+        .chain((0..steps).map(|k| {
+            let mass = initial - part * f64::from(k);
+            speed += exhaust_speed * part / mass;
+            [mass - part, speed]
+        }))
+        .collect()
+}
+
 /// Propellant needed to give `delta_v` to what is left, `final_mass`.
 pub fn propellant(exhaust_speed: f64, final_mass: f64, delta_v: f64) -> f64 {
     final_mass * (delta_v / exhaust_speed).exp_m1()

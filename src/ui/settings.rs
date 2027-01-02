@@ -130,6 +130,9 @@ fn about(ui: &mut egui::Ui, lang: Lang) {
          JPL, Caltech ni de los autores de las obras que cita.",
     ));
     licenses(ui, lang);
+    ui.add_space(6.0);
+    ui.strong(lang.pick("Improvements and corrections", "Mejoras y correcciones"));
+    super::feedback::links(ui, lang);
 }
 
 /// The notices that must travel with every copy of the program, so that a lone

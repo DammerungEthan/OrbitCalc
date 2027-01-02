@@ -218,6 +218,8 @@ pub struct Maneuvers {
     to_km: f64,
     far_km: f64,
     three_burns: bool,
+    /// Unfold the assistant the next time the page is drawn.
+    show_assistant: bool,
 }
 
 impl Default for Maneuvers {
@@ -230,11 +232,18 @@ impl Default for Maneuvers {
             to_km: 42_164.17,
             far_km: 100_000.0,
             three_burns: false,
+            show_assistant: false,
         }
     }
 }
 
 impl Maneuvers {
+    /// Opens the assistant on a two-burn transfer, for a lesson's exercise.
+    pub fn open_assistant(&mut self) {
+        self.three_burns = false;
+        self.show_assistant = true;
+    }
+
     fn assistant(&mut self, ui: &mut egui::Ui, lang: Lang, state: &OrbitState) {
         ui.label(lang.pick(
             "Between circular orbits in the same plane.",
@@ -333,9 +342,11 @@ pub fn show(
                     }
                 }
                 ui.add_space(6.0);
+                let unfold = std::mem::take(&mut page.show_assistant).then_some(true);
                 egui::CollapsingHeader::new(
                     lang.pick("Transfer assistant", "Asistente de transferencia"),
                 )
+                .open(unfold)
                 .show(ui, |ui| page.assistant(ui, lang, state));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {

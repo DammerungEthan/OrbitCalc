@@ -3,10 +3,10 @@
 use eframe::egui;
 use orbitcalc::i18n::Lang;
 
-use super::Page;
+use super::{Page, feedback};
 
-/// Room the settings button needs in its longest language, points.
-const SETTINGS_WIDTH: f32 = 130.0;
+/// Room the two buttons on the right need in their longest language, points.
+const BUTTONS_WIDTH: f32 = 290.0;
 
 pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Page, settings_open: &mut bool) {
     egui::Panel::top("navigation").show(ui, |ui| {
@@ -22,9 +22,12 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Page, settings_open: &mut 
                 if ui.button(label).clicked() {
                     *settings_open = true;
                 }
+                ui.menu_button(lang.pick("Send feedback", "Enviar mejoras"), |ui| {
+                    feedback::links(ui, lang);
+                });
             };
             // On the right when it fits; else it wraps with the rest.
-            if ui.available_size_before_wrap().x > SETTINGS_WIDTH {
+            if ui.available_size_before_wrap().x > BUTTONS_WIDTH {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), settings);
             } else {
                 settings(ui);

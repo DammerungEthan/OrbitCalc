@@ -307,7 +307,13 @@ impl eframe::App for OrbitApp {
                     self.view.fit();
                 }
             }
-            Page::Learn => ui::learn::show(ui, lang, &mut self.learn),
+            Page::Learn => {
+                if let Some(ui::learn::Tool::Maneuvers) = ui::learn::show(ui, lang, &mut self.learn)
+                {
+                    self.maneuvers.open_assistant();
+                    self.page = Page::Maneuvers;
+                }
+            }
             Page::Challenges => ui::challenges::show(ui, lang, &mut self.challenges),
             Page::Exercises => ui::exercises::show(ui, lang, &mut self.exercises),
             Page::ReferenceData => ui::reference_data::show(ui, lang),
