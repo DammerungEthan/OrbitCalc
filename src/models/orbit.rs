@@ -186,6 +186,8 @@ fn physics_message(lang: Lang, error: OrbitError) -> String {
         OrbitError::Rectilinear => {
             "un movimiento en línea recta hacia el cuerpo central no define una órbita".into()
         }
+        OrbitError::NoTransfer => "ninguna órbita une esas dos posiciones en ese tiempo".into(),
+        OrbitError::EllipticOnly(_) => "solo está definido para órbitas elípticas".into(),
         OrbitError::NoConvergence => "la ecuación de Kepler no convergió".into(),
         other => other.to_string(),
     }

@@ -44,6 +44,9 @@ pub enum OrbitError {
     #[error("motion along a line through the central body does not define an orbit")]
     Rectilinear,
 
+    #[error("no single orbit joins these two positions in that time")]
+    NoTransfer,
+
     #[error("{name} is outside the range of double-precision numbers")]
     Overflow { name: &'static str },
 

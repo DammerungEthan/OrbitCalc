@@ -8,9 +8,11 @@ mod comparison;
 mod drag;
 mod examples;
 mod exercise;
+mod interplanetary;
 mod launch;
 mod maneuver;
 mod orbit;
+mod perturbed;
 mod playback;
 mod prediction;
 mod report;
@@ -23,6 +25,7 @@ pub use comparison::{Comparison, Reason, compare, explain};
 pub use drag::{Drag, drag};
 pub use examples::Example;
 pub use exercise::{Exercise, exercise};
+pub use interplanetary::{Flight, Trip, TripError, YEARS, fly};
 pub use launch::launch;
 pub use maneuver::{
     Burn, BurnAt, ManeuverError, Plan, Step, circular_start, perform, run, total_delta_v,
@@ -31,6 +34,7 @@ pub use maneuver::{
 pub use orbit::{
     CentralChoice, ErrorKind, Field, InputError, OrbitInput, SizeKind, Solution, SpacecraftResults,
 };
+pub use perturbed::{GroundPoint, ModelError, ground_track, j2_drift, with_j2};
 pub use playback::Playback;
 pub use prediction::{
     Event, EventKind, Prediction, crossings, impact, predict, time_until, upcoming_events,

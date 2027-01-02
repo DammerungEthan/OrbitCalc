@@ -20,9 +20,14 @@
 //!   `sin i = 1e-8` the ascending node is treated as undefined.
 
 pub mod anomalies;
+pub mod atmosphere;
 pub mod celestial_bodies;
 pub mod constants;
+pub mod ephemeris;
 pub mod error;
+pub mod ground_track;
+pub mod lambert;
+pub mod oblateness;
 pub mod orbital_elements;
 pub mod orbital_energy;
 pub mod orbital_geometry;
@@ -31,6 +36,7 @@ pub mod orbital_velocity;
 pub mod orientation;
 pub mod representations;
 pub mod state_vector;
+pub mod three_body;
 pub mod transfers;
 
 pub use celestial_bodies::{BodyId, CelestialBody};
