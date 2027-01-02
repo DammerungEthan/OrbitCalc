@@ -94,6 +94,5 @@ checked with screenshots on Linux (X11, virtual display). Idle CPU use is zero.
 
 ## Next task
 
-Release 0.4.0 with phases C and D, then phase E (web version, ground track,
-accessibility, third language). The Windows and Wayland issues had no reports on
+Phases E and F (approved on 2027-01-01). Release 0.4.0 waits for phase G. The Windows and Wayland issues had no reports on
 2027-01-01.

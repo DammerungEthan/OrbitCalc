@@ -74,6 +74,12 @@ algo en una mueve las otras:
 
 Los cuatro salen de funciones que ya existen; el coste es sobre todo dibujo.
 
+## Versiones
+
+**La 0.4 necesita la fase G** (decidido por el usuario el 2027-01-01). No
+publicar la 0.4.0 sin ella. Los números entre paréntesis de cada fase son el
+plan original.
+
 ## Fases
 
 Esfuerzo relativo: **P** pequeño, **M** medio, **G** grande. No empezar una fase
@@ -145,8 +151,8 @@ un satélite real se desvía.
 
 ### Fase F: más física (1.x, requiere decisión)
 
-Sale del modelo de dos cuerpos que fijó la especificación de la 0.1. **No
-empezar sin que el usuario lo apruebe.**
+Sale del modelo de dos cuerpos que fijó la especificación de la 0.1. **Aprobada
+por el usuario el 2027-01-01.**
 
 - Deriva secular por J2 (explica las órbitas heliosíncronas y Molniya).
 - Arrastre atmosférico simplificado y tiempo de decaimiento.
