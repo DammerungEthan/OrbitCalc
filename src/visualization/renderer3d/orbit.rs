@@ -119,18 +119,27 @@ pub(super) fn orbit_references(
     let stroke = Stroke::new(1.0, colors().reference);
     let p = shape.semi_latus_rectum();
 
-    let mut mark = |at: Vector, text: String, colour: Color32, priority: Priority| {
-        let screen = scene.at(at);
-        let shown = if scene.camera.hidden_by_ball(at, scene.body) {
-            colour.gamma_multiply(HIDDEN)
-        } else {
-            colour
+    if shape.kind() != ConicKind::Circular {
+        let periapsis = scaled(frame.periapsis, shape.periapsis());
+        let other = shape.apoapsis().unwrap_or(shape.periapsis());
+        let other = scaled(frame.periapsis, -other);
+        labels.avoid_line(&[scene.at(other), scene.at(periapsis)]);
+    }
+
+    let mark =
+        |labels: &mut Labels, at: Vector, text: String, colour: Color32, priority: Priority| {
+            let screen = scene.at(at);
+            let shown = if scene.camera.hidden_by_ball(at, scene.body) {
+                colour.gamma_multiply(HIDDEN)
+            } else {
+                colour
+            };
+            diamond(scene.painter, screen, 5.0, shown);
+            labels.avoid_marker(screen, 5.0);
+            if show_labels {
+                labels.add(priority, screen, scene.outward(screen, 10.0), text, colour);
+            }
         };
-        diamond(scene.painter, screen, 5.0, shown);
-        if show_labels {
-            labels.add(priority, screen, scene.outward(screen, 10.0), text, colour);
-        }
-    };
 
     if shape.kind() != ConicKind::Circular {
         let periapsis = scaled(frame.periapsis, shape.periapsis());
@@ -139,6 +148,7 @@ pub(super) fn orbit_references(
         scene.segment(other, periapsis, stroke);
         let km = |m: f64| format!("{} km", format_number(m / 1e3));
         mark(
+            labels,
             periapsis,
             format!("Periapsis\n{}", km(shape.periapsis())),
             colors().apsis,
@@ -146,6 +156,7 @@ pub(super) fn orbit_references(
         );
         if let Some(apoapsis) = far {
             mark(
+                labels,
                 other,
                 format!("Apoapsis\n{}", km(apoapsis)),
                 colors().apsis,
@@ -166,14 +177,13 @@ pub(super) fn orbit_references(
         let ascending = node_at(-argp);
         let descending = node_at(PI - argp);
         let reach = |r: Option<f64>| r.unwrap_or(shape.periapsis());
-        scene.segment(
-            scaled(frame.node, -reach(descending)),
-            scaled(frame.node, reach(ascending)),
-            Stroke::new(1.0, colors().angle),
-        );
+        let ends = [-reach(descending), reach(ascending)].map(|r| scaled(frame.node, r));
+        scene.segment(ends[0], ends[1], Stroke::new(1.0, colors().angle));
+        labels.avoid_line(&ends.map(|end| scene.at(end)));
         if let Some(r) = ascending {
             let text = lang.pick("ascending node", "nodo ascendente").to_owned();
             mark(
+                labels,
                 scaled(frame.node, r),
                 text,
                 colors().angle,
@@ -183,6 +193,7 @@ pub(super) fn orbit_references(
         if let Some(r) = descending {
             let text = lang.pick("descending node", "nodo descendente").to_owned();
             mark(
+                labels,
                 scaled(frame.node, -r),
                 text,
                 colors().angle,
@@ -224,7 +235,8 @@ pub(super) fn angles(
             return;
         }
         let world = |t| scaled(turned(a, b, t), radius);
-        scene.curve(world, 0.0, sweep, Stroke::new(1.5, colour), false);
+        let drawn = scene.curve(world, 0.0, sweep, Stroke::new(1.5, colour), false);
+        labels.avoid_line(&drawn);
         let end = scene.at(world(sweep));
         let before = scene.at(world(sweep * 0.9));
         arrow_head(scene.painter, end, end - before, 7.0, colour);
@@ -260,6 +272,7 @@ pub(super) fn angles(
     // The orbit normal, which `i` tilts away from Z.
     let tip = scaled(normal, clear(95.0, 52.0));
     scene.arrow(ORIGIN, tip, Stroke::new(1.5, colors().angle));
+    labels.avoid_line(&[scene.at(ORIGIN), scene.at(tip)]);
     if show_labels {
         let at = scene.at(tip);
         labels.add(

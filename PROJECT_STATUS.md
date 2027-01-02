@@ -76,15 +76,14 @@ on Windows and Wayland.
 
 - The web version has been tried in Firefox only.
 - The Portuguese text has not been reviewed by a native speaker.
-- The web build has not been compiled or tried with the changes after 0.4.0.
 - Open the application on Windows and on a Wayland session. The maintainer
   cannot, so reports are requested in [the Windows issue](https://github.com/DammerungEthan/OrbitCalc/issues/1) and
   [the Wayland issue](https://github.com/DammerungEthan/OrbitCalc/issues/2).
 
 ## Known bugs
 
-- A label still crosses a line when all its places do; the 3D reference plane,
-  axes and angle arcs are not avoided. One with no free place is hidden.
+- A label still crosses a line when all its places do; the grid of the 3D
+  reference plane is not avoided, on purpose. One with no free place is hidden.
 
 ## Architecture
 

@@ -45,6 +45,7 @@ pub(super) fn axes(scene: &Scene<'_>, labels: &mut Labels, layers: Layers, size:
     for (axis, name) in [(X, "X"), (Y, "Y"), (Z, "Z")] {
         let end = scaled(axis, size);
         scene.arrow(ORIGIN, end, Stroke::new(1.0, colors().reference));
+        labels.avoid_line(&[scene.at(ORIGIN), scene.at(end)]);
         if layers.labels {
             let at = scene.at(end);
             labels.add(

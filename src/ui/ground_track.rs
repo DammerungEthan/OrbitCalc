@@ -134,7 +134,13 @@ fn pass_table(ui: &mut egui::Ui, lang: Lang, list: &[Pass], reference: Option<Ca
                 } else {
                     lasts
                 });
-                ui.monospace(format_number(pass.elevation.to_degrees()));
+                // Cut while still climbing: it may get higher later.
+                let highest = format_number(pass.elevation.to_degrees());
+                ui.monospace(if pass.sets_after && pass.set - pass.peak < 1.0 {
+                    format!("≥ {highest}")
+                } else {
+                    highest
+                });
                 if let Some(date) = date_after(reference, pass.rise) {
                     ui.monospace(date);
                 }
