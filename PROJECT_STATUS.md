@@ -82,7 +82,7 @@ on Windows and Wayland.
   (`scripts/licenses.py`, shown in Settings and packaged), contact in the
   User-Agent sent to JPL, non-affiliation and AI notices, no OpenStax.
 
-- 0.5.1, published as a pre-release with the web version updated: independent verification (`tests/verification.rs`:
+- 0.5.1, published as the latest release, titled pre-alpha, with the web version updated: independent verification (`tests/verification.rs`:
   Newton's laws integrated numerically, geometry written apart, JPL Horizons
   states), a fix of the `J2` position prediction, which used the osculating
   axis as the mean one and drifted hundreds of km a day, and links to send
