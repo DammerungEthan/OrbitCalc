@@ -1,0 +1,36 @@
+# Publishes the web version. Run by hand, after enabling GitHub Pages with
+# "GitHub Actions" as its source in the repository settings.
+name: Web
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable && rustup target add wasm32-unknown-unknown
+      - name: Install wasm-bindgen
+        run: |
+          version=$(cargo metadata --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
+          cargo install wasm-bindgen-cli --version "$version" --locked
+      - run: scripts/web.sh
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/web
+      - id: deploy
+        uses: actions/deploy-pages@v4

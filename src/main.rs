@@ -4,7 +4,15 @@
 mod app;
 mod ui;
 mod visualization;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    web::start();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()

@@ -14,3 +14,8 @@ thiserror = "2"
 
 [dev-dependencies]
 approx = "0.7"
+
+# The web build: see scripts/web.sh.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "Element", "History", "HtmlCanvasElement", "Location", "Navigator", "Window"] }

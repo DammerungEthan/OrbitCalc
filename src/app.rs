@@ -143,9 +143,14 @@ impl Appearance {
 
 /// The remembered language, else the system's, else English.
 fn initial_language(storage: Option<&dyn eframe::Storage>) -> Lang {
+    #[cfg(target_arch = "wasm32")]
+    let system = crate::web::language();
+    #[cfg(not(target_arch = "wasm32"))]
+    let system = None::<String>;
     storage
         .and_then(|s| s.get_string(LANGUAGE_KEY))
         .into_iter()
+        .chain(system)
         .chain(
             ["LC_ALL", "LC_MESSAGES", "LANG"]
                 .into_iter()
@@ -188,6 +193,9 @@ impl OrbitApp {
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
         let input = import_orbit(&session.orbit).unwrap_or_default();
+        // A shared address wins over what the browser remembers.
+        #[cfg(target_arch = "wasm32")]
+        let input = crate::web::address_orbit().unwrap_or(input);
         let mut state = OrbitState::new(initial_language(cc.storage), input);
         if let Some(speed) = session.speed.filter(|s| s.is_finite()) {
             state.playback_speed = speed.clamp(1.0, 1e7);
@@ -213,7 +221,16 @@ impl OrbitApp {
             saved: String::new(),
         };
         app.saved = app.session();
+        app.share();
         app
+    }
+
+    /// In the browser, the address carries the current orbit.
+    fn share(&self) {
+        #[cfg(target_arch = "wasm32")]
+        if let Ok(code) = orbitcalc::models::orbit_code(&self.state.input) {
+            crate::web::set_address(&code);
+        }
     }
 
     /// The session as stored text. An invalid orbit keeps the last valid one.
@@ -300,6 +317,7 @@ impl eframe::App for OrbitApp {
         {
             self.save(storage);
             storage.flush();
+            self.share();
         }
         // Leaving the simulator pauses the animation.
         if self.page != Page::Simulator {

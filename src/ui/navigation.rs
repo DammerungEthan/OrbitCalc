@@ -5,6 +5,9 @@ use orbitcalc::i18n::Lang;
 
 use super::Page;
 
+/// Room the settings button needs in its longest language, points.
+const SETTINGS_WIDTH: f32 = 130.0;
+
 pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Page, settings_open: &mut bool) {
     egui::Panel::top("navigation").show(ui, |ui| {
         ui.add_space(4.0);
@@ -14,12 +17,18 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Page, settings_open: &mut 
             for target in Page::ALL {
                 ui.selectable_value(page, target, target.name(lang));
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let label = lang.pick("Settings", "Configuración");
+            let label = lang.pick("Settings", "Configuración");
+            let mut settings = |ui: &mut egui::Ui| {
                 if ui.button(label).clicked() {
                     *settings_open = true;
                 }
-            });
+            };
+            // On the right when it fits; else it wraps with the rest.
+            if ui.available_size_before_wrap().x > SETTINGS_WIDTH {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), settings);
+            } else {
+                settings(ui);
+            }
         });
         ui.add_space(2.0);
     });

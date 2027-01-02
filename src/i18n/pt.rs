@@ -467,6 +467,10 @@ pub const PT: &[(&str, &str)] = &[
     ("Orbit exported.", "Órbita exportada."),
     ("Orbit imported.", "Órbita importada."),
     ("Report written.", "Relatório gravado."),
+    (
+        "The address of this page holds the orbit: copy it to share it.",
+        "O endereço desta página contém a órbita: copie-o para compartilhá-la.",
+    ),
     // Ground track.
     ("Ground track", "Traçado no solo"),
     ("Revolutions", "Voltas"),

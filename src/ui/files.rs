@@ -138,6 +138,54 @@ fn report(path: &Path, state: &OrbitState) -> Result<(), Problem> {
     std::fs::write(&markdown, text).map_err(io)
 }
 
+/// Export, import and report through files. Returns `true` when an orbit was
+/// imported.
+fn on_disk(ui: &mut egui::Ui, state: &mut OrbitState, files: &mut Files) -> bool {
+    let lang = state.lang;
+    let mut imported = false;
+    ui.label(lang.pick("Path", "Ruta"));
+    let edit = egui::TextEdit::singleline(&mut files.path).desired_width(f32::INFINITY);
+    if ui.add(edit).changed() {
+        files.status = None;
+    }
+    ui.horizontal(|ui| {
+        if ui.button(lang.pick("Export", "Exportar")).clicked() {
+            files.status = Some(match export(&resolve(&files.path), state) {
+                Ok(()) => Status::Exported,
+                Err(problem) => Status::Failed(problem),
+            });
+        }
+        if ui.button(lang.pick("Import", "Importar")).clicked() {
+            let result = read(&resolve(&files.path))
+                .and_then(|text| import_orbit(&text).map_err(Problem::Orbit));
+            files.status = Some(match result {
+                Ok(input) => {
+                    state.input = input;
+                    state.playback = None;
+                    imported = true;
+                    Status::Imported
+                }
+                Err(problem) => Status::Failed(problem),
+            });
+        }
+        let label = lang.pick("Export report", "Exportar informe");
+        let hint = lang.pick(
+            "A Markdown report and an SVG figure, with the same name",
+            "Un informe en Markdown y una figura SVG, con el mismo nombre",
+        );
+        if ui.button(label).on_hover_text(hint).clicked() {
+            files.status = Some(match report(&resolve(&files.path), state) {
+                Ok(()) => Status::Reported,
+                Err(problem) => Status::Failed(problem),
+            });
+        }
+        if ui.button(lang.pick("Close", "Cerrar")).clicked() {
+            files.open = false;
+        }
+    });
+    imported
+}
+
 /// Returns `true` when an orbit was imported.
 pub fn show(ctx: &egui::Context, state: &mut OrbitState, files: &mut Files) -> bool {
     if !files.open {
@@ -149,46 +197,17 @@ pub fn show(ctx: &egui::Context, state: &mut OrbitState, files: &mut Files) -> b
         ui.set_width(440.0);
         ui.heading(lang.pick("Share and export", "Compartir y exportar"));
         ui.add_space(6.0);
-        ui.label(lang.pick("Path", "Ruta"));
-        let edit = egui::TextEdit::singleline(&mut files.path).desired_width(f32::INFINITY);
-        if ui.add(edit).changed() {
-            files.status = None;
-        }
-        ui.horizontal(|ui| {
-            if ui.button(lang.pick("Export", "Exportar")).clicked() {
-                files.status = Some(match export(&resolve(&files.path), state) {
-                    Ok(()) => Status::Exported,
-                    Err(problem) => Status::Failed(problem),
-                });
-            }
-            if ui.button(lang.pick("Import", "Importar")).clicked() {
-                let result = read(&resolve(&files.path))
-                    .and_then(|text| import_orbit(&text).map_err(Problem::Orbit));
-                files.status = Some(match result {
-                    Ok(input) => {
-                        state.input = input;
-                        state.playback = None;
-                        imported = true;
-                        Status::Imported
-                    }
-                    Err(problem) => Status::Failed(problem),
-                });
-            }
-            let label = lang.pick("Export report", "Exportar informe");
-            let hint = lang.pick(
-                "A Markdown report and an SVG figure, with the same name",
-                "Un informe en Markdown y una figura SVG, con el mismo nombre",
-            );
-            if ui.button(label).on_hover_text(hint).clicked() {
-                files.status = Some(match report(&resolve(&files.path), state) {
-                    Ok(()) => Status::Reported,
-                    Err(problem) => Status::Failed(problem),
-                });
-            }
+        if cfg!(target_arch = "wasm32") {
+            ui.label(lang.pick(
+                "The address of this page holds the orbit: copy it to share it.",
+                "La dirección de esta página contiene la órbita: cópiala para compartirla.",
+            ));
             if ui.button(lang.pick("Close", "Cerrar")).clicked() {
                 files.open = false;
             }
-        });
+        } else {
+            imported |= on_disk(ui, state, files);
+        }
         ui.separator();
         ui.label(lang.pick("Orbit code", "Código de órbita"));
         if let Ok(code) = orbit_code(&state.input) {
