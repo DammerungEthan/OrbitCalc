@@ -1,6 +1,7 @@
 //! A chain of orbits left by burns, drawn in the plane of the first one.
 
-use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Shape, Stroke, Vec2};
+use super::palette::colors;
+use eframe::egui::{Align2, FontId, Painter, Pos2, Shape, Stroke, Vec2};
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::Solution;
 
@@ -8,13 +9,12 @@ use super::annotations::{Labels, Priority};
 use super::annotations::{cross, diamond, scale_bar};
 use super::camera::{Bounds, Camera};
 use super::curve::sample;
-use super::orbit_renderer::{BODY, GHOST, ORBIT, SPACECRAFT, TEXT};
 
 /// Draws `orbits`: the start, then the one after each burn. Every orbit begins
 /// where its burn happened. `target` is a point to mark, m, reference frame.
 pub fn draw_plan(painter: &Painter, lang: Lang, orbits: &[Solution], target: Option<[f64; 3]>) {
     let canvas = painter.clip_rect();
-    painter.rect_filled(canvas, 4.0, Color32::from_rgb(12, 14, 20));
+    painter.rect_filled(canvas, 4.0, colors().canvas);
     let Some(first) = orbits.first() else {
         return;
     };
@@ -47,8 +47,12 @@ pub fn draw_plan(painter: &Painter, lang: Lang, orbits: &[Solution], target: Opt
     let at = |world| camera.to_screen(world, canvas);
 
     let focus = at([0.0, 0.0]);
-    painter.circle_filled(focus, ((body * camera.scale()) as f32).max(4.0), BODY);
-    cross(painter, focus, 3.0, Color32::WHITE);
+    painter.circle_filled(
+        focus,
+        ((body * camera.scale()) as f32).max(4.0),
+        colors().body,
+    );
+    cross(painter, focus, 3.0, colors().strong);
 
     let mut labels = Labels::default();
     for (index, orbit) in orbits.iter().enumerate() {
@@ -59,11 +63,11 @@ pub fn draw_plan(painter: &Painter, lang: Lang, orbits: &[Solution], target: Opt
             .collect();
         // The one you end on stands out; the ones left behind are dashed.
         if index + 1 == orbits.len() {
-            painter.add(Shape::line(points, Stroke::new(2.0, ORBIT)));
+            painter.add(Shape::line(points, Stroke::new(2.0, colors().orbit)));
         } else {
             painter.extend(Shape::dashed_line(
                 &points,
-                Stroke::new(1.5, GHOST),
+                Stroke::new(1.5, colors().ghost),
                 8.0,
                 5.0,
             ));
@@ -74,7 +78,7 @@ pub fn draw_plan(painter: &Painter, lang: Lang, orbits: &[Solution], target: Opt
         {
             let frame = orbit.elements.orientation();
             let spot = at(view.project(frame.to_reference(position)));
-            painter.circle_filled(spot, 5.0, SPACECRAFT);
+            painter.circle_filled(spot, 5.0, colors().spacecraft);
             let name = if index == 0 {
                 lang.pick("start", "inicio").to_owned()
             } else {
@@ -85,20 +89,20 @@ pub fn draw_plan(painter: &Painter, lang: Lang, orbits: &[Solution], target: Opt
                 spot,
                 (spot - focus).normalized() * 14.0,
                 name,
-                SPACECRAFT,
+                colors().spacecraft,
             );
         }
     }
     if let Some(target) = target {
         let spot = at(view.project(target));
-        diamond(painter, spot, 7.0, Color32::WHITE);
+        diamond(painter, spot, 7.0, colors().strong);
         let name = lang.pick("target", "objetivo");
         labels.add(
             Priority::Spacecraft,
             spot,
             Vec2::new(0.0, -16.0),
             name,
-            TEXT,
+            colors().text,
         );
     }
     let caption = painter.text(
@@ -109,9 +113,9 @@ pub fn draw_plan(painter: &Painter, lang: Lang, orbits: &[Solution], target: Opt
             "Plano de la órbita de partida",
         ),
         FontId::proportional(12.0),
-        Color32::from_gray(140),
+        colors().caption,
     );
     labels.reserve(caption);
-    scale_bar(painter, &mut labels, canvas, camera.scale(), TEXT);
+    scale_bar(painter, &mut labels, canvas, camera.scale(), colors().text);
     labels.draw(painter);
 }

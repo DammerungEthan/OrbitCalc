@@ -6,7 +6,7 @@ use orbitcalc::models::{InputError, OrbitInput, Playback, Solution, export_orbit
 use serde::{Deserialize, Serialize};
 
 use crate::ui::{self, Page};
-use crate::visualization::{View, ViewSettings};
+use crate::visualization::{View, ViewSettings, palette};
 
 /// Fast enough to see a low orbit go round in a few seconds.
 const DEFAULT_SPEED: f64 = 1_000.0;
@@ -113,6 +113,32 @@ struct Session {
     speed: Option<f64>,
     /// The pinned orbit as the text of an orbit file; empty if none.
     pinned: String,
+    appearance: Appearance,
+}
+
+/// Theme, colours and size of the interface.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Appearance {
+    pub light: bool,
+    /// Colours that stay apart for colour-blind eyes.
+    pub safe_colors: bool,
+    /// Size of everything, 1 being normal; 0 means not chosen.
+    pub scale: f32,
+}
+
+impl Appearance {
+    pub fn apply(self, ctx: &egui::Context) {
+        ctx.set_theme(if self.light {
+            egui::Theme::Light
+        } else {
+            egui::Theme::Dark
+        });
+        palette::choose(self.light, self.safe_colors);
+        if self.scale > 0.0 {
+            ctx.set_zoom_factor(self.scale.clamp(0.7, 2.0));
+        }
+    }
 }
 
 /// The remembered language, else the system's, else English.
@@ -140,6 +166,9 @@ pub struct OrbitApp {
     challenges: ui::challenges::Challenges,
     exercises: ui::exercises::Exercises,
     settings_open: bool,
+    appearance: Appearance,
+    ground_track: ui::ground_track::Track,
+    advanced: ui::advanced::Advanced,
     files: ui::files::Files,
     /// Last valid orbit, as file text.
     orbit_text: String,
@@ -149,7 +178,6 @@ pub struct OrbitApp {
 
 impl OrbitApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        cc.egui_ctx.set_theme(egui::Theme::Dark);
         cc.egui_ctx.all_styles_mut(|style| {
             style.spacing.item_spacing = egui::vec2(8.0, 6.0);
         });
@@ -167,6 +195,7 @@ impl OrbitApp {
         state.pin(import_orbit(&session.pinned).ok());
         let mut view = View::default();
         view.apply(session.view);
+        session.appearance.apply(&cc.egui_ctx);
         let mut app = Self {
             page: Page::Simulator,
             state,
@@ -176,6 +205,9 @@ impl OrbitApp {
             challenges: Default::default(),
             exercises: Default::default(),
             settings_open: false,
+            appearance: session.appearance,
+            ground_track: Default::default(),
+            advanced: Default::default(),
             files: Default::default(),
             orbit_text: String::new(),
             saved: String::new(),
@@ -198,6 +230,7 @@ impl OrbitApp {
                 .pinned_input
                 .and_then(|input| export_orbit(&input).ok())
                 .unwrap_or_default(),
+            appearance: self.appearance,
         };
         serde_json::to_string(&session).unwrap_or_default()
     }
@@ -206,6 +239,12 @@ impl OrbitApp {
 impl eframe::App for OrbitApp {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let lang = self.state.lang;
+        // Ctrl+Page Up and Down turn the pages.
+        for (key, step) in [(egui::Key::PageUp, -1), (egui::Key::PageDown, 1)] {
+            if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key)) {
+                self.page = self.page.after(step);
+            }
+        }
         ui::navigation::show(ui, lang, &mut self.page, &mut self.settings_open);
         self.state.refresh();
         match self.page {
@@ -220,6 +259,8 @@ impl eframe::App for OrbitApp {
                     self.page = Page::Simulator;
                 }
             }
+            Page::GroundTrack => ui::ground_track::show(ui, &self.state, &mut self.ground_track),
+            Page::Advanced => ui::advanced::show(ui, &self.state, &mut self.advanced),
             Page::Maneuvers => {
                 if let Some((start, end)) =
                     ui::maneuvers::show(ui, &self.state, &mut self.maneuvers)
@@ -235,7 +276,17 @@ impl eframe::App for OrbitApp {
             Page::ReferenceData => ui::reference_data::show(ui, lang),
         }
         if self.settings_open {
-            ui::settings::show(ui.ctx(), &mut self.state.lang, &mut self.settings_open);
+            let before = self.appearance;
+            ui::settings::show(
+                ui.ctx(),
+                &mut self.state.lang,
+                &mut self.appearance,
+                &mut self.settings_open,
+            );
+            if self.appearance != before {
+                self.appearance.apply(ui.ctx());
+                ui.ctx().request_repaint();
+            }
         }
         if ui::files::show(ui.ctx(), &mut self.state, &mut self.files) {
             self.view.fit();

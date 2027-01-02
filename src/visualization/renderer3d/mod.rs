@@ -4,13 +4,14 @@ mod environment;
 mod orbit;
 mod scene;
 
-use eframe::egui::{Align2, Color32, FontId, Painter, Rect, Vec2};
+use super::palette::colors;
+use eframe::egui::{Align2, FontId, Painter, Rect, Vec2};
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::Solution;
 
 use super::annotations::{Labels, scale_bar};
 use super::camera3d::Camera3;
-use super::orbit_renderer::{Layers, TEXT};
+use super::orbit_renderer::Layers;
 use environment::{axes, central_body, reference_plane};
 use orbit::{angles, orbit, orbit_references, pinned_orbit, spacecraft};
 use scene::Scene;
@@ -49,7 +50,7 @@ pub fn draw(
             "Sistema de referencia: arrastra para girar, clic derecho para mover",
         ),
         FontId::proportional(12.0),
-        Color32::from_gray(140),
+        colors().caption,
     );
     labels.reserve(caption);
 
@@ -76,6 +77,6 @@ pub fn draw(
         angles(&scene, &mut labels, solution, &frame, layers.labels);
     }
     spacecraft(&scene, &mut labels, lang, solution, &frame, layers);
-    scale_bar(painter, &mut labels, canvas, camera.scale(), TEXT);
+    scale_bar(painter, &mut labels, canvas, camera.scale(), colors().text);
     labels.draw(painter);
 }

@@ -3,9 +3,11 @@
 use eframe::egui;
 use orbitcalc::i18n::Lang;
 
-pub fn show(ctx: &egui::Context, lang: &mut Lang, open: &mut bool) {
+use crate::app::Appearance;
+
+pub fn show(ctx: &egui::Context, lang: &mut Lang, appearance: &mut Appearance, open: &mut bool) {
     let modal = egui::Modal::new(egui::Id::unique("settings")).show(ctx, |ui| {
-        ui.set_width(440.0);
+        ui.set_width(480.0);
         let l = *lang;
         ui.heading(l.pick("Settings", "Configuración"));
         ui.add_space(6.0);
@@ -15,6 +17,9 @@ pub fn show(ctx: &egui::Context, lang: &mut Lang, open: &mut bool) {
                 ui.selectable_value(lang, option, option.name());
             }
         });
+        look(ui, l, appearance);
+        ui.separator();
+        keys(ui, l);
         ui.separator();
         about(ui, l);
         ui.separator();
@@ -28,6 +33,58 @@ pub fn show(ctx: &egui::Context, lang: &mut Lang, open: &mut bool) {
     }
 }
 
+fn look(ui: &mut egui::Ui, lang: Lang, appearance: &mut Appearance) {
+    ui.horizontal(|ui| {
+        ui.label(lang.pick("Theme", "Tema"));
+        ui.selectable_value(&mut appearance.light, false, lang.pick("Dark", "Oscuro"));
+        ui.selectable_value(&mut appearance.light, true, lang.pick("Light", "Claro"));
+    });
+    ui.checkbox(
+        &mut appearance.safe_colors,
+        lang.pick("Colour-blind safe colours", "Colores aptos para daltonismo"),
+    );
+    let now = ui.ctx().zoom_factor();
+    ui.horizontal(|ui| {
+        ui.label(lang.pick("Size", "Tamaño"));
+        for scale in [0.9, 1.0, 1.25, 1.5] {
+            let name = format!("{:.0} %", scale * 100.0);
+            if ui
+                .selectable_label((now - scale).abs() < 0.01, name)
+                .clicked()
+            {
+                appearance.scale = scale;
+            }
+        }
+    });
+}
+
+fn keys(ui: &mut egui::Ui, lang: Lang) {
+    ui.strong(lang.pick("Keyboard", "Teclado"));
+    for line in [
+        lang.pick(
+            "Tab / Shift+Tab: next or previous control. Enter or Space: press it.",
+            "Tab / Mayús+Tab: control siguiente o anterior. Intro o Espacio: pulsarlo.",
+        ),
+        lang.pick(
+            "Ctrl+Page Up / Page Down: change page.",
+            "Ctrl+Re Pág / Av Pág: cambiar de página.",
+        ),
+        lang.pick(
+            "With no control focused, on the simulator: W A S D move or turn the view, \
+             + and − zoom, 0 fits, P plays, comma and period move the spacecraft.",
+            "Sin ningún control seleccionado, en el simulador: W A S D mueven o giran la \
+             vista, + y − acercan o alejan, 0 encuadra, P reproduce, coma y punto mueven \
+             la nave.",
+        ),
+        lang.pick(
+            "Ctrl and + or − also change the size.",
+            "Ctrl y + o − también cambian el tamaño.",
+        ),
+    ] {
+        ui.label(format!("• {line}"));
+    }
+}
+
 fn about(ui: &mut egui::Ui, lang: Lang) {
     ui.strong(lang.pick("About", "Acerca de"));
     ui.label(concat!("OrbitCalc ", env!("CARGO_PKG_VERSION")));
@@ -35,29 +92,30 @@ fn about(ui: &mut egui::Ui, lang: Lang) {
         "Classical two-body (Keplerian) orbital mechanics.",
         "Mecánica orbital clásica de dos cuerpos (kepleriana).",
     ));
-    let (title, file) = match lang {
-        Lang::En => ("User guide: how it works and how to read it", "GUIDE.md"),
-        Lang::Es => ("Guía de uso: cómo funciona y cómo interpretarlo", "GUIA.md"),
-    };
+    let title = lang.pick(
+        "User guide: how it works and how to read it",
+        "Guía de uso: cómo funciona y cómo interpretarlo",
+    );
+    let file = lang.pick("GUIDE.md", "GUIA.md");
     let url = format!("{}/blob/main/docs/{file}", env!("CARGO_PKG_REPOSITORY"));
     ui.hyperlink_to(title, &url).on_hover_text(url);
     ui.add_space(6.0);
     ui.strong(lang.pick("Assumptions", "Supuestos"));
-    for (en, es) in [
-        (
+    for line in [
+        lang.pick(
             "Two point masses; the spacecraft's mass does not affect the motion.",
             "Dos masas puntuales; la masa de la nave no afecta al movimiento.",
         ),
-        (
-            "No oblateness, drag, radiation pressure, third bodies or maneuvers.",
-            "Sin achatamiento, arrastre, presión de radiación, terceros cuerpos ni maniobras.",
+        lang.pick(
+            "Oblateness, drag and third bodies only where a page says so.",
+            "Achatamiento, rozamiento y terceros cuerpos solo donde una página lo diga.",
         ),
-        (
+        lang.pick(
             "SI units internally; km, km/s and degrees on screen.",
             "Unidades SI internas; km, km/s y grados en pantalla.",
         ),
     ] {
-        ui.label(format!("• {}", lang.pick(en, es)));
+        ui.label(format!("• {line}"));
     }
     ui.add_space(6.0);
     ui.label(lang.pick(

@@ -1,6 +1,7 @@
 //! Draws one solved orbit in its own plane (perifocal frame): the focus with the
 //! central body is the origin and periapsis points right.
 
+use super::palette::colors;
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, Vec2};
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::{Solution, compare};
@@ -13,16 +14,6 @@ use super::annotations::{Labels, Priority, arrow_head, cross, diamond, scale_bar
 use super::camera::{Bounds, Camera};
 use super::curve::{sample, trace};
 use crate::ui::widgets::{format_duration, format_number};
-
-pub const ORBIT: Color32 = Color32::from_rgb(90, 180, 255);
-pub const BODY: Color32 = Color32::from_rgb(70, 105, 160);
-pub const SPACECRAFT: Color32 = Color32::from_rgb(255, 190, 60);
-pub const APSIS: Color32 = Color32::from_rgb(120, 220, 160);
-pub const VELOCITY: Color32 = Color32::from_rgb(240, 110, 110);
-pub const REFERENCE: Color32 = Color32::from_gray(160);
-pub const TEXT: Color32 = Color32::from_gray(200);
-/// The pinned orbit.
-pub const GHOST: Color32 = Color32::from_rgb(190, 130, 200);
 
 /// Length of the velocity arrow at the present speed, points. Dragging its tip
 /// scales the speed by the same ratio.
@@ -203,7 +194,7 @@ impl Scene<'_> {
     fn line(&self, from: [f64; 2], to: [f64; 2]) {
         self.painter.extend(Shape::dashed_line(
             &[self.at(from), self.at(to)],
-            Stroke::new(1.0, REFERENCE),
+            Stroke::new(1.0, colors().reference),
             6.0,
             4.0,
         ));
@@ -259,7 +250,7 @@ pub fn draw(
         Align2::LEFT_TOP,
         caption.map_or_else(|| caption_text(lang, solution, ghost), str::to_owned),
         FontId::proportional(12.0),
-        Color32::from_gray(140),
+        colors().caption,
     );
     labels.reserve(caption);
     // Under everything else, so the fill does not tint the rest.
@@ -282,12 +273,12 @@ pub fn draw(
         }
         if let Some((at, _)) = velocity_handle(solution, camera, canvas) {
             let tip = at + aim.arrow;
-            painter.line_segment([at, tip], Stroke::new(2.0, VELOCITY));
-            arrow_head(painter, tip, aim.arrow.normalized(), 9.0, VELOCITY);
+            painter.line_segment([at, tip], Stroke::new(2.0, colors().velocity));
+            arrow_head(painter, tip, aim.arrow.normalized(), 9.0, colors().velocity);
         }
     }
     spacecraft(&scene, &mut labels, solution, layers);
-    scale_bar(painter, &mut labels, canvas, camera.scale(), TEXT);
+    scale_bar(painter, &mut labels, canvas, camera.scale(), colors().text);
     labels.draw(painter);
 }
 
@@ -325,7 +316,7 @@ fn swept_areas(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution) 
             k if k % 2 == 0 => 45,
             _ => 20,
         };
-        let [r, g, b, _] = ORBIT.to_array();
+        let [r, g, b, _] = colors().orbit.to_array();
         let fill = Color32::from_rgba_unmultiplied(r, g, b, alpha);
         scene.painter.add(Shape::convex_polygon(
             points,
@@ -346,7 +337,7 @@ fn swept_areas(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution) 
         Align2::LEFT_TOP,
         text,
         FontId::proportional(12.0),
-        TEXT,
+        colors().text,
     );
     labels_out.reserve(line);
 }
@@ -358,7 +349,7 @@ fn central_body(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution,
     if enlarged {
         scene
             .painter
-            .circle_filled(focus, MIN_BODY_RADIUS as f32, BODY);
+            .circle_filled(focus, MIN_BODY_RADIUS as f32, colors().body);
     } else if let Some(radius) = solution.body_radius {
         // A circle of the body's radius, sampled like any other conic so that
         // it stays round at high zoom.
@@ -368,10 +359,10 @@ fn central_body(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution,
             points.pop();
             scene
                 .painter
-                .add(Shape::convex_polygon(points, BODY, Stroke::NONE));
+                .add(Shape::convex_polygon(points, colors().body, Stroke::NONE));
         }
     }
-    cross(scene.painter, focus, 3.0, Color32::WHITE);
+    cross(scene.painter, focus, 3.0, colors().strong);
     if labels {
         let lang = scene.lang;
         let mut text = format!(
@@ -384,7 +375,13 @@ fn central_body(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution,
         } else if enlarged {
             text.push_str(lang.pick(", marker not to scale", ", marca fuera de escala"));
         }
-        labels_out.add(Priority::Body, focus, Vec2::new(0.0, 12.0), text, TEXT);
+        labels_out.add(
+            Priority::Body,
+            focus,
+            Vec2::new(0.0, 12.0),
+            text,
+            colors().text,
+        );
     }
 }
 
@@ -410,16 +407,22 @@ fn pinned_orbit(
     .collect();
     scene.painter.extend(Shape::dashed_line(
         &points,
-        Stroke::new(1.5, GHOST),
+        Stroke::new(1.5, colors().ghost),
         8.0,
         5.0,
     ));
     // Its periapsis, to tell how it is turned.
     let at = scene.at(point(0.0));
-    diamond(scene.painter, at, 4.0, GHOST);
+    diamond(scene.painter, at, 4.0, colors().ghost);
     if labels {
         let name = scene.lang.pick("pinned", "fijada");
-        labels_out.add(Priority::Quantity, at, Vec2::new(-8.0, 12.0), name, GHOST);
+        labels_out.add(
+            Priority::Quantity,
+            at,
+            Vec2::new(-8.0, 12.0),
+            name,
+            colors().ghost,
+        );
     }
 }
 
@@ -436,7 +439,7 @@ fn aimed_orbit(scene: &Scene<'_>, solution: &Solution, result: &Solution) {
     );
     scene.painter.add(Shape::line(
         points.into_iter().map(|(_, position)| position).collect(),
-        Stroke::new(2.0, VELOCITY),
+        Stroke::new(2.0, colors().velocity),
     ));
 }
 
@@ -446,7 +449,7 @@ fn orbit_curve(scene: &Scene<'_>, solution: &Solution) {
     let points = trace(shape, -u, u, scene.camera, scene.canvas);
     scene
         .painter
-        .add(Shape::line(points, Stroke::new(2.0, ORBIT)));
+        .add(Shape::line(points, Stroke::new(2.0, colors().orbit)));
 
     // Arrow heads showing the direction of motion.
     let places = if shape.eccentricity() < 1.0 {
@@ -464,7 +467,7 @@ fn orbit_curve(scene: &Scene<'_>, solution: &Solution) {
             continue;
         }
         let ahead = scene.at(shape.point_at_parameter(u + 1e-4));
-        arrow_head(scene.painter, here, ahead - here, 11.0, ORBIT);
+        arrow_head(scene.painter, here, ahead - here, 11.0, colors().orbit);
     }
 }
 
@@ -485,7 +488,7 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
     // Geometric centre, distinct from the focus unless the orbit is circular.
     let centre = [-a * e, 0.0];
     let middle = scene.at(centre);
-    cross(scene.painter, middle, 6.0, REFERENCE);
+    cross(scene.painter, middle, 6.0, colors().reference);
     if labels {
         // Keep clear of the periapsis label, on the other side for hyperbolas.
         let offset = if e < 1.0 {
@@ -498,7 +501,7 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
             middle,
             offset,
             scene.lang.pick("centre", "centro"),
-            REFERENCE,
+            colors().reference,
         );
     }
 
@@ -508,23 +511,35 @@ fn reference_lines(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
             let empty = scene.at([-2.0 * a * e, 0.0]);
             scene
                 .painter
-                .circle_stroke(empty, 3.0, Stroke::new(1.0, REFERENCE));
+                .circle_stroke(empty, 3.0, Stroke::new(1.0, colors().reference));
             if labels {
                 labels_out.add(
                     Priority::Reference,
                     empty,
                     Vec2::new(0.0, 12.0),
                     scene.lang.pick("empty focus", "foco vacío"),
-                    REFERENCE,
+                    colors().reference,
                 );
             }
         }
         // Only when the orbit is large enough on screen to keep them apart.
         if labels && a * scene.camera.scale() > 150.0 {
             let along_b = scene.at([centre[0], 0.5 * b]);
-            labels_out.add(Priority::Quantity, along_b, Vec2::new(6.0, 0.0), "b", TEXT);
+            labels_out.add(
+                Priority::Quantity,
+                along_b,
+                Vec2::new(6.0, 0.0),
+                "b",
+                colors().text,
+            );
             let along_a = scene.at([centre[0] - 0.65 * a, 0.0]);
-            labels_out.add(Priority::Quantity, along_a, Vec2::new(0.0, -8.0), "a", TEXT);
+            labels_out.add(
+                Priority::Quantity,
+                along_a,
+                Vec2::new(0.0, -8.0),
+                "a",
+                colors().text,
+            );
         }
     } else {
         // Asymptotes of the hyperbola.
@@ -542,21 +557,21 @@ fn apsides(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
     if shape.kind() == ConicKind::Circular {
         // A circle has no apsides; only mark where ν is measured from.
         let at = scene.at([shape.periapsis(), 0.0]);
-        diamond(scene.painter, at, 4.0, REFERENCE);
+        diamond(scene.painter, at, 4.0, colors().reference);
         if labels {
             labels_out.add(
                 Priority::Apsis,
                 at,
                 Vec2::new(10.0, 0.0),
                 "ν = 0",
-                REFERENCE,
+                colors().reference,
             );
         }
         return;
     }
     let mut mark = |world: [f64; 2], name: &str, distance: f64, side: f32| {
         let at = scene.at(world);
-        diamond(scene.painter, at, 5.0, APSIS);
+        diamond(scene.painter, at, 5.0, colors().apsis);
         if labels {
             let text = format!("{name}\n{} km", format_number(distance / 1e3));
             labels_out.add(
@@ -564,7 +579,7 @@ fn apsides(scene: &Scene<'_>, labels_out: &mut Labels, labels: bool) {
                 at,
                 Vec2::new(10.0 * side, -10.0),
                 text,
-                APSIS,
+                colors().apsis,
             );
         }
     };
@@ -591,7 +606,7 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
     if layers.radius_vector {
         scene
             .painter
-            .line_segment([focus, at], Stroke::new(1.5, SPACECRAFT));
+            .line_segment([focus, at], Stroke::new(1.5, colors().spacecraft));
         if layers.labels && focus.distance(at) > 90.0 {
             let half = focus + (at - focus) * 0.5;
             labels_out.add(
@@ -599,7 +614,7 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
                 half,
                 outward.rot90() * -10.0,
                 "r",
-                SPACECRAFT,
+                colors().spacecraft,
             );
         }
     }
@@ -619,7 +634,7 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
             .collect();
         scene
             .painter
-            .add(Shape::line(points, Stroke::new(1.0, TEXT)));
+            .add(Shape::line(points, Stroke::new(1.0, colors().text)));
         if layers.labels {
             let half = (sweep / 2.0) as f32;
             let direction = Vec2::new(half.cos(), -half.sin());
@@ -628,7 +643,7 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
                 focus + 32.0 * direction,
                 9.0 * direction,
                 "ν",
-                TEXT,
+                colors().text,
             );
         }
     }
@@ -639,22 +654,28 @@ fn spacecraft(scene: &Scene<'_>, labels_out: &mut Labels, solution: &Solution, l
         let direction = (tip - at).normalized();
         scene
             .painter
-            .line_segment([at, tip], Stroke::new(2.0, VELOCITY));
-        arrow_head(scene.painter, tip, direction, 9.0, VELOCITY);
+            .line_segment([at, tip], Stroke::new(2.0, colors().velocity));
+        arrow_head(scene.painter, tip, direction, 9.0, colors().velocity);
         if layers.labels {
             let text = format!("v = {} km/s", format_number(solution.speed / 1e3));
-            labels_out.add(Priority::Quantity, tip, direction * 12.0, text, VELOCITY);
+            labels_out.add(
+                Priority::Quantity,
+                tip,
+                direction * 12.0,
+                text,
+                colors().velocity,
+            );
         }
     }
 
-    scene.painter.circle_filled(at, 6.0, SPACECRAFT);
+    scene.painter.circle_filled(at, 6.0, colors().spacecraft);
     if layers.labels {
         labels_out.add(
             Priority::Spacecraft,
             at,
             outward * 14.0,
             scene.lang.pick("Spacecraft", "Nave"),
-            SPACECRAFT,
+            colors().spacecraft,
         );
     }
 }

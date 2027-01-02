@@ -47,6 +47,7 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
                 }
             });
         });
+    keyboard(ui, state);
     // The spacecraft must hold still while the drawing is being dragged.
     if view.is_dragging() {
         state.playback = None;
@@ -80,6 +81,28 @@ pub fn show(ui: &mut egui::Ui, state: &mut OrbitState, view: &mut View, files: &
             }
         }
     });
+}
+
+/// `P` plays or pauses; `,` and `.` move the spacecraft a degree. Only while
+/// no control has the keyboard.
+fn keyboard(ui: &egui::Ui, state: &mut OrbitState) {
+    if ui.memory(|m| m.focused()).is_some() {
+        return;
+    }
+    let pressed = |key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
+    if pressed(egui::Key::P) {
+        state.toggle_playback();
+    }
+    let step =
+        f64::from(i8::from(pressed(egui::Key::Period)) - i8::from(pressed(egui::Key::Comma)));
+    if step != 0.0 {
+        let mut input = state.input;
+        input.true_anomaly_deg += step;
+        // Open orbits stop before their asymptotes.
+        if input.solve().is_ok() {
+            state.input = input;
+        }
+    }
 }
 
 /// Example orbits and orbit files.

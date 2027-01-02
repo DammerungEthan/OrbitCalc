@@ -1,6 +1,8 @@
 //! Exercises from a seed, for a class to solve the same ones.
 
 use eframe::egui;
+
+use crate::visualization::palette::colors;
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::exercise;
 
@@ -53,10 +55,7 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Exercises) {
         if !typed.is_empty() {
             match typed.parse::<f64>() {
                 Ok(value) if exercise.accepts(value) => {
-                    ui.colored_label(
-                        egui::Color32::from_rgb(120, 220, 160),
-                        lang.pick("Correct.", "Correcto."),
-                    );
+                    ui.colored_label(colors().success, lang.pick("Correct.", "Correcto."));
                 }
                 Ok(_) => {
                     ui.colored_label(

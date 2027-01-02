@@ -3,16 +3,19 @@
 mod annotations;
 mod camera;
 mod camera3d;
+pub mod chart;
 mod curve;
 mod gesture;
 mod orbit_renderer;
+pub mod palette;
 mod plan;
 mod renderer3d;
 mod spaces;
 
-use eframe::egui::{self, Color32, FontId, Sense, Vec2};
+use eframe::egui::{self, FontId, Sense, Vec2};
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::{InputError, OrbitInput, Solution};
+use palette::colors;
 use serde::{Deserialize, Serialize};
 
 use camera::Camera;
@@ -24,6 +27,8 @@ pub use plan::draw_plan;
 
 /// Zoom factor of the toolbar buttons.
 const ZOOM_STEP: f64 = 1.3;
+/// Drag, in points, that one key press stands for.
+const KEY_STEP: f32 = 30.0;
 
 /// Camera and layer choices, kept while the user changes pages.
 #[derive(Default)]
@@ -174,7 +179,7 @@ impl View {
         size.y = (size.y - below - ui.spacing().item_spacing.y).max(50.0);
         let (response, painter) = ui.allocate_painter(size, Sense::click_and_drag());
         let canvas = response.rect;
-        painter.rect_filled(canvas, 4.0, Color32::from_rgb(12, 14, 20));
+        painter.rect_filled(canvas, 4.0, colors().canvas);
 
         let solution = match solved {
             Ok(solution) => solution,
@@ -205,6 +210,31 @@ impl View {
         if response.double_clicked() {
             self.reset();
         }
+        // W, A, S, D move or turn the view, + and − zoom, 0 fits, while no
+        // control has the keyboard.
+        let mut key_drag = Vec2::ZERO;
+        if ui.memory(|m| m.focused()).is_none() {
+            let pressed = |key| ui.input(|i| i.key_pressed(key) && i.modifiers.is_none());
+            for (key, step) in [
+                (egui::Key::A, Vec2::new(KEY_STEP, 0.0)),
+                (egui::Key::D, Vec2::new(-KEY_STEP, 0.0)),
+                (egui::Key::W, Vec2::new(0.0, KEY_STEP)),
+                (egui::Key::S, Vec2::new(0.0, -KEY_STEP)),
+            ] {
+                if pressed(key) {
+                    key_drag += step;
+                }
+            }
+            if pressed(egui::Key::Plus) || pressed(egui::Key::Equals) {
+                button_zoom = ZOOM_STEP;
+            }
+            if pressed(egui::Key::Minus) {
+                button_zoom = 1.0 / ZOOM_STEP;
+            }
+            if pressed(egui::Key::Num0) {
+                self.reset();
+            }
+        }
 
         let mut edit = None;
         if self.three_d {
@@ -223,6 +253,7 @@ impl View {
             } else {
                 self.camera3.rotate(response.drag_delta());
             }
+            self.camera3.rotate(key_drag);
             self.camera3.zoom(button_zoom, canvas.center(), canvas);
             if let Some((factor, pointer)) = wheel {
                 self.camera3.zoom(factor, pointer, canvas);
@@ -252,6 +283,7 @@ impl View {
             if !self.gesture.holds_pointer() && !response.drag_stopped() {
                 self.camera.pan(response.drag_delta());
             }
+            self.camera.pan(key_drag);
             self.camera.zoom(button_zoom, canvas.center(), canvas);
             if let Some((factor, pointer)) = wheel {
                 self.camera.zoom(factor, pointer, canvas);
@@ -332,7 +364,7 @@ fn show_spaces(ui: &mut egui::Ui, lang: Lang, solution: &Solution, spaces: Space
     ui.horizontal(|ui| {
         for draw in chosen {
             let (response, painter) = ui.allocate_painter(Vec2::new(width, height), Sense::hover());
-            painter.rect_filled(response.rect, 4.0, Color32::from_rgb(12, 14, 20));
+            painter.rect_filled(response.rect, 4.0, colors().canvas);
             draw(&painter, lang, solution);
         }
     });

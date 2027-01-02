@@ -3,7 +3,7 @@
 use eframe::egui;
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::{
-    Event, EventKind, Prediction, Solution, crossings, predict, upcoming_events,
+    Event, EventKind, Prediction, Solution, crossings, predict, upcoming_events, with_j2,
 };
 
 use super::widgets::{format_duration, format_number, value_field};
@@ -45,6 +45,8 @@ pub struct Forecast {
     /// is unknown, km.
     height_km: f64,
     rows: u32,
+    /// Also show where the `J2` drift would leave the orbit.
+    flattened: bool,
 }
 
 impl Default for Forecast {
@@ -54,6 +56,7 @@ impl Default for Forecast {
             unit: Unit::Hours,
             height_km: 5_000.0,
             rows: 12,
+            flattened: false,
         }
     }
 }
@@ -86,6 +89,7 @@ pub fn show(ui: &mut egui::Ui, state: &OrbitState, forecast: &mut Forecast) -> O
                 ));
                 ui.add_space(8.0);
                 jump = future_state(ui, lang, solution, forecast);
+                flattening(ui, state, forecast);
                 ui.separator();
                 events(ui, lang, solution);
                 ui.separator();
@@ -192,6 +196,35 @@ fn future_state(
     ui.button(lang.pick("Show in the simulator", "Ver en el simulador"))
         .clicked()
         .then(|| p.true_anomaly.to_degrees())
+}
+
+/// The same instant with the `J2` drift. Off by default, and it changes none of
+/// the other figures.
+fn flattening(ui: &mut egui::Ui, state: &OrbitState, forecast: &mut Forecast) {
+    let lang = state.lang;
+    ui.checkbox(
+        &mut forecast.flattened,
+        lang.pick(
+            "Also with J2 drift (added model)",
+            "También con deriva J2 (modelo añadido)",
+        ),
+    );
+    if !forecast.flattened {
+        return;
+    }
+    match with_j2(&state.input, forecast.ahead * forecast.unit.seconds()) {
+        Ok(later) => {
+            ui.monospace(format!(
+                "Ω = {}°   ω = {}°   ν = {}°",
+                format_number(later.raan_deg),
+                format_number(later.argument_of_periapsis_deg),
+                format_number(later.true_anomaly_deg),
+            ));
+        }
+        Err(error) => {
+            ui.colored_label(ui.visuals().error_fg_color, error.message(lang));
+        }
+    }
 }
 
 fn event_name(lang: Lang, kind: EventKind) -> &'static str {

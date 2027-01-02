@@ -1,13 +1,11 @@
 //! Projection and depth-aware drawing primitives of the 3D view.
 
-use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, Vec2};
+use eframe::egui::{Painter, Pos2, Rect, Shape, Stroke, Vec2};
 
 use super::super::annotations::arrow_head;
 use super::super::camera3d::Camera3;
 use super::super::curve::sample;
 
-pub(super) const PLANE: Color32 = Color32::from_gray(75);
-pub(super) const ANGLE: Color32 = Color32::from_rgb(200, 160, 255);
 /// Longest segment, so that hidden parts start and end close to the truth.
 pub(super) const MAX_SEGMENT: f32 = 5.0;
 /// Opacity of what lies behind the central body.

@@ -1,6 +1,8 @@
 //! Goals to reach with burns, checked as you go.
 
 use eframe::egui;
+
+use crate::visualization::palette::colors;
 use orbitcalc::i18n::Lang;
 use orbitcalc::models::Challenge;
 
@@ -67,7 +69,7 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, page: &mut Challenges) {
             ));
             if verdict.solved() {
                 ui.colored_label(
-                    egui::Color32::from_rgb(120, 220, 160),
+                    colors().success,
                     lang.pick("Challenge solved!", "¡Reto superado!"),
                 );
             } else if verdict.goal_met {

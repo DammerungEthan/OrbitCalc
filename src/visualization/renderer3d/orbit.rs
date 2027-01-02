@@ -1,5 +1,6 @@
 //! The orbit, its reference lines and angles, and the spacecraft.
 
+use super::super::palette::colors;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 use eframe::egui::{Color32, Pos2, Shape, Stroke};
@@ -8,9 +9,7 @@ use orbitcalc::models::Solution;
 use orbitcalc::physics::{ConicKind, Orientation, orbital_velocity};
 
 use super::super::annotations::{Labels, Priority, arrow_head, diamond};
-use super::super::orbit_renderer::{
-    APSIS, GHOST, Layers, ORBIT, REFERENCE, SPACECRAFT, TEXT, VELOCITY, spacecraft_parameter,
-};
+use super::super::orbit_renderer::{Layers, spacecraft_parameter};
 use super::framing_radius;
 use super::scene::*;
 use crate::ui::widgets::format_number;
@@ -39,13 +38,13 @@ pub(super) fn orbit(scene: &Scene<'_>, solution: &Solution, frame: &Orientation)
             .collect();
         scene.painter.add(Shape::convex_polygon(
             points,
-            ORBIT.gamma_multiply(0.07),
+            colors().orbit.gamma_multiply(0.07),
             Stroke::NONE,
         ));
     }
 
     let limit = parameter_limit(scene, solution);
-    scene.curve(world, -limit, limit, Stroke::new(2.0, ORBIT), true);
+    scene.curve(world, -limit, limit, Stroke::new(2.0, colors().orbit), true);
 
     let places = if shape.eccentricity() < 1.0 {
         [1.1, 2.6, -1.9]
@@ -58,7 +57,7 @@ pub(super) fn orbit(scene: &Scene<'_>, solution: &Solution, frame: &Orientation)
     for u in places {
         let (here, ahead) = (scene.at(world(u)), scene.at(world(u + 1e-4)));
         if here.distance(craft) > 30.0 && !scene.camera.hidden_by_ball(world(u), scene.body) {
-            arrow_head(scene.painter, here, ahead - here, 11.0, ORBIT);
+            arrow_head(scene.painter, here, ahead - here, 11.0, colors().orbit);
         }
     }
 }
@@ -79,13 +78,25 @@ pub(super) fn pinned_orbit(
     let dash = 2.0 * limit / f64::from(2 * DASHES);
     for k in 0..DASHES {
         let from = -limit + dash * f64::from(2 * k);
-        scene.curve(world, from, from + dash, Stroke::new(1.5, GHOST), true);
+        scene.curve(
+            world,
+            from,
+            from + dash,
+            Stroke::new(1.5, colors().ghost),
+            true,
+        );
     }
     let at = scene.at(world(0.0));
-    diamond(scene.painter, at, 4.0, GHOST);
+    diamond(scene.painter, at, 4.0, colors().ghost);
     if show_labels {
         let name = lang.pick("pinned", "fijada");
-        labels.add(Priority::Quantity, at, scene.outward(at, 10.0), name, GHOST);
+        labels.add(
+            Priority::Quantity,
+            at,
+            scene.outward(at, 10.0),
+            name,
+            colors().ghost,
+        );
     }
 }
 
@@ -99,7 +110,7 @@ pub(super) fn orbit_references(
     show_labels: bool,
 ) {
     let shape = solution.shape();
-    let stroke = Stroke::new(1.0, REFERENCE);
+    let stroke = Stroke::new(1.0, colors().reference);
     let p = shape.semi_latus_rectum();
 
     let mut mark = |at: Vector, text: String, colour: Color32, priority: Priority| {
@@ -124,14 +135,14 @@ pub(super) fn orbit_references(
         mark(
             periapsis,
             format!("Periapsis\n{}", km(shape.periapsis())),
-            APSIS,
+            colors().apsis,
             Priority::Apsis,
         );
         if let Some(apoapsis) = far {
             mark(
                 other,
                 format!("Apoapsis\n{}", km(apoapsis)),
-                APSIS,
+                colors().apsis,
                 Priority::Apsis,
             );
         }
@@ -152,15 +163,25 @@ pub(super) fn orbit_references(
         scene.segment(
             scaled(frame.node, -reach(descending)),
             scaled(frame.node, reach(ascending)),
-            Stroke::new(1.0, ANGLE),
+            Stroke::new(1.0, colors().angle),
         );
         if let Some(r) = ascending {
             let text = lang.pick("ascending node", "nodo ascendente").to_owned();
-            mark(scaled(frame.node, r), text, ANGLE, Priority::Quantity);
+            mark(
+                scaled(frame.node, r),
+                text,
+                colors().angle,
+                Priority::Quantity,
+            );
         }
         if let Some(r) = descending {
             let text = lang.pick("descending node", "nodo descendente").to_owned();
-            mark(scaled(frame.node, -r), text, ANGLE, Priority::Reference);
+            mark(
+                scaled(frame.node, -r),
+                text,
+                colors().angle,
+                Priority::Reference,
+            );
         }
     }
 }
@@ -206,9 +227,16 @@ pub(super) fn angles(
             labels.add(Priority::Quantity, at, scene.outward(at, 9.0), name, colour);
         }
     };
-    arc(X, Y, raan, clear(58.0, 16.0), "Ω", ANGLE);
-    arc(node, past_node, argp, clear(74.0, 30.0), "ω", ANGLE);
-    arc(Z, lean, i, clear(66.0, 24.0), "i", ANGLE);
+    arc(X, Y, raan, clear(58.0, 16.0), "Ω", colors().angle);
+    arc(
+        node,
+        past_node,
+        argp,
+        clear(74.0, 30.0),
+        "ω",
+        colors().angle,
+    );
+    arc(Z, lean, i, clear(66.0, 24.0), "i", colors().angle);
     let sweep = if solution.shape().eccentricity() < 1.0 {
         nu.rem_euclid(TAU)
     } else {
@@ -220,15 +248,21 @@ pub(super) fn angles(
         sweep,
         clear(40.0, 9.0),
         "ν",
-        TEXT,
+        colors().text,
     );
 
     // The orbit normal, which `i` tilts away from Z.
     let tip = scaled(normal, clear(95.0, 52.0));
-    scene.arrow(ORIGIN, tip, Stroke::new(1.5, ANGLE));
+    scene.arrow(ORIGIN, tip, Stroke::new(1.5, colors().angle));
     if show_labels {
         let at = scene.at(tip);
-        labels.add(Priority::Quantity, at, scene.outward(at, 9.0), "h", ANGLE);
+        labels.add(
+            Priority::Quantity,
+            at,
+            scene.outward(at, 9.0),
+            "h",
+            colors().angle,
+        );
     }
 }
 
@@ -247,7 +281,7 @@ pub(super) fn spacecraft(
     let at = scene.at(world);
 
     if layers.radius_vector {
-        scene.segment(ORIGIN, world, Stroke::new(1.5, SPACECRAFT));
+        scene.segment(ORIGIN, world, Stroke::new(1.5, colors().spacecraft));
     }
     if layers.velocity
         && let Ok(v) = orbital_velocity::velocity_perifocal(solution.mu, shape, nu)
@@ -256,19 +290,19 @@ pub(super) fn spacecraft(
         let direction = frame.to_reference(v);
         let length = 60.0 * scene.point / v[0].hypot(v[1]);
         let tip: Vector = std::array::from_fn(|i| world[i] + direction[i] * length);
-        scene.arrow(world, tip, Stroke::new(2.0, VELOCITY));
+        scene.arrow(world, tip, Stroke::new(2.0, colors().velocity));
         if layers.labels {
             let text = format!("v = {} km/s", format_number(solution.speed / 1e3));
             let end = scene.at(tip);
             let offset = (end - at).normalized() * 12.0;
-            labels.add(Priority::Quantity, end, offset, text, VELOCITY);
+            labels.add(Priority::Quantity, end, offset, text, colors().velocity);
         }
     }
 
     let colour = if scene.camera.hidden_by_ball(world, scene.body) {
-        SPACECRAFT.gamma_multiply(0.45)
+        colors().spacecraft.gamma_multiply(0.45)
     } else {
-        SPACECRAFT
+        colors().spacecraft
     };
     scene.painter.circle_filled(at, 6.0, colour);
     if layers.labels {
@@ -278,7 +312,7 @@ pub(super) fn spacecraft(
             at,
             scene.outward(at, 14.0),
             name,
-            SPACECRAFT,
+            colors().spacecraft,
         );
     }
 }

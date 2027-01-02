@@ -1,5 +1,6 @@
 //! The same orbit in velocity space and in energy, following the spacecraft.
 
+use super::palette::colors;
 use std::f64::consts::PI;
 
 use eframe::egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Shape, Stroke, Vec2};
@@ -9,10 +10,8 @@ use orbitcalc::physics::orbital_velocity::velocity_perifocal;
 use orbitcalc::physics::representations::{effective_potential, hodograph};
 
 use super::annotations::arrow_head;
-use super::orbit_renderer::{APSIS, ORBIT, REFERENCE, SPACECRAFT, TEXT, VELOCITY};
 use crate::ui::widgets::format_number;
 
-const FAINT: Color32 = Color32::from_gray(70);
 const SAMPLES: u32 = 360;
 
 fn text(painter: &Painter, at: Pos2, anchor: Align2, value: impl ToString, colour: Color32) {
@@ -21,7 +20,7 @@ fn text(painter: &Painter, at: Pos2, anchor: Align2, value: impl ToString, colou
 
 fn title(painter: &Painter, value: &str) {
     let corner = painter.clip_rect().left_top() + Vec2::new(10.0, 6.0);
-    text(painter, corner, Align2::LEFT_TOP, value, TEXT);
+    text(painter, corner, Align2::LEFT_TOP, value, colors().text);
 }
 
 /// The tip of the velocity vector runs along a circle of radius `μ/h`.
@@ -52,7 +51,7 @@ pub fn draw_hodograph(painter: &Painter, lang: Lang, solution: &Solution) {
             )
     };
     let origin = at([0.0, 0.0]);
-    let axis = Stroke::new(1.0, FAINT);
+    let axis = Stroke::new(1.0, colors().faint);
     painter.hline(canvas.x_range(), origin.y, axis);
     painter.vline(origin.x, canvas.y_range(), axis);
 
@@ -64,7 +63,7 @@ pub fn draw_hodograph(painter: &Painter, lang: Lang, solution: &Solution) {
         ])
     };
     let whole: Vec<Pos2> = (0..=SAMPLES).map(round).collect();
-    painter.add(Shape::line(whole, Stroke::new(1.0, FAINT)));
+    painter.add(Shape::line(whole, Stroke::new(1.0, colors().faint)));
     // The part the spacecraft can reach.
     let limit = shape.true_anomaly_limit().map_or(PI, |l| 0.999 * l);
     let reached: Vec<Pos2> = (0..=SAMPLES)
@@ -73,27 +72,27 @@ pub fn draw_hodograph(painter: &Painter, lang: Lang, solution: &Solution) {
             velocity_perifocal(solution.mu, shape, nu).ok().map(at)
         })
         .collect();
-    painter.add(Shape::line(reached, Stroke::new(2.0, ORBIT)));
+    painter.add(Shape::line(reached, Stroke::new(2.0, colors().orbit)));
 
     let centre = at([0.0, circle.center_y]);
-    painter.circle_stroke(centre, 3.0, Stroke::new(1.0, REFERENCE));
+    painter.circle_stroke(centre, 3.0, Stroke::new(1.0, colors().reference));
     text(
         painter,
         centre + Vec2::new(-6.0, 0.0),
         Align2::RIGHT_CENTER,
         "eμ/h",
-        REFERENCE,
+        colors().reference,
     );
     if let Ok(v) = velocity_perifocal(solution.mu, shape, solution.elements.true_anomaly()) {
         let tip = at(v);
-        painter.line_segment([origin, tip], Stroke::new(2.0, VELOCITY));
-        arrow_head(painter, tip, tip - origin, 9.0, VELOCITY);
-        painter.circle_filled(tip, 4.0, SPACECRAFT);
+        painter.line_segment([origin, tip], Stroke::new(2.0, colors().velocity));
+        arrow_head(painter, tip, tip - origin, 9.0, colors().velocity);
+        painter.circle_filled(tip, 4.0, colors().spacecraft);
     }
     let kms = |v: f64| format!("{} km/s", format_number(v / 1e3));
     let values = format!("v = {}   μ/h = {}", kms(solution.speed), kms(circle.radius));
     let corner = canvas.left_bottom() + Vec2::new(10.0, -6.0);
-    text(painter, corner, Align2::LEFT_BOTTOM, values, TEXT);
+    text(painter, corner, Align2::LEFT_BOTTOM, values, colors().text);
 }
 
 /// `h²/2r² − μ/r` with the energy line: the radius stays where the curve is
@@ -124,13 +123,13 @@ pub fn draw_potential(painter: &Painter, lang: Lang, solution: &Solution) {
     let x = |r: f64| plot.left() + (r / far) as f32 * plot.width();
     let y = |u: f64| plot.bottom() - ((u - bottom) / (top - bottom)) as f32 * plot.height();
 
-    painter.hline(plot.x_range(), y(0.0), Stroke::new(1.0, FAINT));
+    painter.hline(plot.x_range(), y(0.0), Stroke::new(1.0, colors().faint));
     text(
         painter,
         Pos2::new(plot.right(), y(0.0)),
         Align2::RIGHT_BOTTOM,
         "0",
-        REFERENCE,
+        colors().reference,
     );
     let curve: Vec<Pos2> = (0..=SAMPLES)
         .filter_map(|k| {
@@ -140,21 +139,30 @@ pub fn draw_potential(painter: &Painter, lang: Lang, solution: &Solution) {
         })
         .collect();
     let inside = painter.with_clip_rect(plot);
-    inside.add(Shape::line(curve, Stroke::new(2.0, ORBIT)));
+    inside.add(Shape::line(curve, Stroke::new(2.0, colors().orbit)));
 
-    painter.hline(plot.x_range(), y(energy), Stroke::new(1.5, SPACECRAFT));
+    painter.hline(
+        plot.x_range(),
+        y(energy),
+        Stroke::new(1.5, colors().spacecraft),
+    );
     text(
         painter,
         Pos2::new(plot.right(), y(energy)),
         Align2::RIGHT_TOP,
         "ε",
-        SPACECRAFT,
+        colors().spacecraft,
     );
     let apsides = [Some((periapsis, "rp")), shape.apoapsis().map(|r| (r, "ra"))];
     for (r, name) in apsides.into_iter().flatten() {
         let ends = [Pos2::new(x(r), y(energy)), Pos2::new(x(r), plot.bottom())];
-        painter.extend(Shape::dashed_line(&ends, Stroke::new(1.0, APSIS), 4.0, 4.0));
-        text(painter, ends[1], Align2::CENTER_TOP, name, APSIS);
+        painter.extend(Shape::dashed_line(
+            &ends,
+            Stroke::new(1.0, colors().apsis),
+            4.0,
+            4.0,
+        ));
+        text(painter, ends[1], Align2::CENTER_TOP, name, colors().apsis);
     }
     // The drop from the energy line to the curve is the radial kinetic energy.
     let radius = solution.radius;
@@ -163,10 +171,10 @@ pub fn draw_potential(painter: &Painter, lang: Lang, solution: &Solution) {
     {
         let ball = Pos2::new(x(radius), y(u));
         let level = Pos2::new(x(radius), y(energy));
-        painter.line_segment([ball, level], Stroke::new(1.5, VELOCITY));
-        painter.circle_filled(ball, 5.0, SPACECRAFT);
+        painter.line_segment([ball, level], Stroke::new(1.5, colors().velocity));
+        painter.circle_filled(ball, 5.0, colors().spacecraft);
     }
     let values = format!("ε = {} MJ/kg", format_number(energy / 1e6));
     let corner = canvas.right_top() + Vec2::new(-10.0, 6.0);
-    text(painter, corner, Align2::RIGHT_TOP, values, TEXT);
+    text(painter, corner, Align2::RIGHT_TOP, values, colors().text);
 }
